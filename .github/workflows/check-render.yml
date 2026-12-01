@@ -1,7 +1,8 @@
 name: Check site headers and checkout
 on:
   push:
-    branches: [main]
+    # Branch pushes provide required checks before a protected direct push to main.
+    branches: [main, 'verify/**']
   pull_request:
   workflow_dispatch:
 permissions:
