@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Verify an installed engineering snapshot without the canonical source tree."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def inside(root, relative):
+    path = root / relative
+    if Path(relative).is_absolute() or '..' in Path(relative).parts:
+        raise ValueError('Unsafe manifest path: ' + relative)
+    current = path
+    while current != root:
+        if current.is_symlink():
+            raise ValueError('Managed path is a symlink: ' + relative)
+        current = current.parent
+    return path
+
+
+def verify(root, output=None):
+    errors = []
+    manifest_path = inside(root, 'docs/standards/manifest.json')
+    manifest = json.loads(manifest_path.read_text())
+    if manifest.get('schema') != 1:
+        raise ValueError('Unsupported standards manifest schema')
+    for relative, expected in manifest['files'].items():
+        if not (relative.startswith('docs/standards/') or relative == 'bin/check-standards'):
+            raise ValueError('Unexpected managed path: ' + relative)
+        path = inside(root, relative)
+        if not path.is_file() or digest(path.read_bytes()) != expected:
+            errors.append('Missing or changed: ' + relative)
+            continue
+        if path.suffix == '.md':
+            for target in re.findall(r'\]\(([^\s)]+)\)', path.read_text()):
+                if '://' in target or target.startswith('#'):
+                    continue
+                linked = (path.parent / target.split('#')[0]).resolve()
+                if not linked.is_relative_to(root) or not linked.exists():
+                    errors.append('Broken/local external reference: ' + relative + ' -> ' + target)
+    for path in (root / 'docs/standards').rglob('*'):
+        relative = path.relative_to(root).as_posix()
+        if path.is_file() and relative != 'docs/standards/manifest.json' and relative not in manifest['files']:
+            errors.append('Unmanaged snapshot file: ' + relative)
+    if manifest['stack'] == 'sinatra' and not (root / 'docs/testing-standard.md').is_file():
+        errors.append('Missing separately maintained docs/testing-standard.md')
+    if manifest['stack'] == 'jekyll':
+        # This checks the base exclusion declarations, not a substitute for a Jekyll build.
+        config = (root / '_config.yml').read_text()
+        match = re.search(r'^exclude:\s*\n((?:[ \t]+.*\n|\n)*)', config, re.M)
+        exclusions = set(re.findall(r'^\s*-\s*[\'\"]?([^\'\"#\n]+?)[\'\"]?\s*(?:#.*)?$', match[1], re.M)) if match else set()
+        exclusions = {value.strip() for value in exclusions}
+        for required in ['AGENTS.md', 'CLAUDE.md', 'AI-PROJECT.md', 'docs/standards', 'bin/check-standards']:
+            if required not in exclusions and required.split('/')[0] not in exclusions:
+                errors.append('Missing Jekyll base exclusion: ' + required)
+    if output is not None:
+        output = output.resolve()
+        if output == root or root.is_relative_to(output) or not output.is_dir():
+            raise ValueError('Output must be an existing build directory, not the source root/ancestor')
+        for path in output.rglob('*'):
+            relative = path.relative_to(output).as_posix()
+            if path.is_file() and (path.name in {'AGENTS.md', 'CLAUDE.md', 'AI-PROJECT.md', 'check-standards'}
+                                   or 'docs/standards/' in relative):
+                errors.append('Private instruction/tool published: ' + relative)
+    return manifest, errors
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--output', type=Path, help='Optional existing static build directory to inspect')
+    args = parser.parse_args()
+    try:
+        manifest, errors = verify(args.root.resolve(), args.output)
+    except (OSError, ValueError, KeyError) as error:
+        print('Standards check failed: ' + str(error), file=sys.stderr)
+        return 1
+    if errors:
+        print('\n'.join(errors), file=sys.stderr)
+        return 1
+    print(f"{manifest['project']}: standards {manifest['release']} verified ({len(manifest['files'])} files)")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

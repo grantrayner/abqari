@@ -180,12 +180,20 @@ git show :CHANGELOG.md | grep "^## \[X.Y.Z\]"
 
 ## 5. Commit, tag, publish
 
+Follow `AGENTS.md`: show the exact staged scope, verification results and full
+`chore(release): prepare X.Y.Z` message; obtain Grant's explicit approval for this
+individual commit. Verify the resulting full SHA in a clean checkout. Tag creation
+and pushing the tag (which publishes to RubyGems) need explicit release authority.
+Use a signed annotated tag bound to that verified SHA. Never move a published tag.
+
+
 Version bumps get their own commit, separate from the changes they
 release, so `git log` reads as work-then-release rather than a single
 opaque lump.
 
 ```bash
-git tag vX.Y.Z && git push origin vX.Y.Z
+git tag -s vX.Y.Z VERIFIED_COMMIT_SHA -m "Release X.Y.Z"
+git push origin vX.Y.Z
 ```
 
 The tag triggers `.github/workflows/release.yml`:
@@ -196,7 +204,9 @@ The tag triggers `.github/workflows/release.yml`:
 - **publish** — only if `verify` passes. The one job with
   `id-token: write`.
 
-If `verify` fails nothing is published; delete the tag, fix, re-cut.
+If `verify` fails, record the failed candidate and do not publish. Preserve any
+published tag; correct the change under fresh commit approval and use a new
+release version/tag when the release content changes.
 Once it's on rubygems.org the only remedy is a yank and a new patch
 version — which is why the checklist above is worth the ten minutes.
 

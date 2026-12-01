@@ -29,12 +29,13 @@ Running the suite needs the libvips C library (`brew install vips` /
 
 ## Making changes
 
-1. **Open an issue first** for anything beyond a typo fix or trivial
-   bug. Discussion before code saves everyone time.
-2. **Branch from main**, name like `fix/<topic>` or `feat/<topic>`.
+1. **Record the purpose and risk** of a material change. Grant is the sole
+   developer; routine work does not require an issue or pull request.
+2. **Work directly on main**, preserving unrelated work. Use an isolated worktree
+   for experiments or overlapping work when needed.
 3. **Add tests** for new behaviour. The existing tests (`test/site_test.rb`)
    are the model — integration over unit where it makes sense.
-4. **Run the full suite** before opening a PR:
+4. **Run the full suite** before proposing a commit under `AGENTS.md`:
    ```bash
    bin/test          # all tests pass
    bin/build         # builds without errors
@@ -55,13 +56,13 @@ Running the suite needs the libvips C library (`brew install vips` /
 - Keep lib files small and single-purpose. If a file grows past ~200 lines,
   consider whether it should split.
 - Comments explain *why*, not *what*. The code is the *what*.
-- Add comments at the top of new partials and config blocks explaining
-  what they do and how to opt out.
+- Comment non-obvious intent and contracts where needed; avoid boilerplate
+  file headers. Follow `docs/standards/common/engineering.md` for commenting policy.
 
 ## Design principles to preserve
 
-These are the project's defining choices. Changes that violate them need
-an explicit conversation in an issue first:
+These are the project's defining choices. Discuss a proposed exception with
+Grant before implementing it; an issue or pull request is not required:
 
 1. **Minimal dependencies.** Eight small runtime gems plus development
    extras.
@@ -125,13 +126,10 @@ bin/check                     # tests + strict audit + CVE scan
 bin/stranger-test             # clean-container install on every supported Ruby
 ```
 
-Then update `lib/abqari/version.rb`, move the `[Unreleased]` changelog
-entries under a dated `## [X.Y.Z]` heading, update the README's
-version-bearing lines, relock, commit, and tag:
-
-```bash
-git tag vX.Y.Z && git push origin vX.Y.Z
-```
+Follow `docs/releasing.md` for the coordinated version files and exact release
+procedure. Obtain approval for the release commit first, then obtain separate
+authority for the signed annotated tag and publication. Never combine those
+decisions or infer publication approval from an approved code/documentation commit.
 
 The tag triggers `.github/workflows/release.yml`, which runs two jobs:
 
@@ -143,9 +141,9 @@ The tag triggers `.github/workflows/release.yml`, which runs two jobs:
   `id-token: write`. Builds the gem, pushes it, archives the `.gem` as a
   workflow artifact.
 
-If `verify` fails, nothing is published and the tag can be deleted and
-re-cut. Once a version is on rubygems.org it cannot be replaced — only
-yanked — so the gates exist to make that irreversible step the last one.
+If `verify` fails, retain the failed-candidate evidence and follow
+`docs/releasing.md` for recovery. Never move or delete a published release tag.
+A RubyGems version cannot be replaced; changed release content needs a new version.
 
 ## Reporting security issues
 
