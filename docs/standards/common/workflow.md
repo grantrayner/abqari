@@ -73,6 +73,23 @@ pushes in one uninterrupted action cannot satisfy these two decision points: use
 a verified commit-only step followed by a separately authorised push/deploy step,
 or stop and explain the limitation. Do not bypass existing publisher safeguards.
 
+### Render workspace selection
+
+Grant has explicitly selected **Grant Rayner's Workspace** for his own Render
+resources. Workspace ID: `tea-cspvbs8gph6c739fq5j0` (confirmed 1 December 2026).
+This is the standing workspace-selection instruction, including in new chats.
+Pass this ID as `workspaceId` on Render tool calls that support it; do not rely on
+an implicit or previously selected session workspace. Do not ask Grant to select
+it again merely to inspect or manage his Render resources.
+
+If the workspace is unavailable, its identity conflicts with the account listing,
+or the task concerns a customer's Render account, resolve the actual target before
+proceeding. Honour any fresh confirmation enforced by the connector or tool and
+explain that requirement; do not bypass it. Workspace selection does not authorise
+commits, pushes, deployments or configuration changes. Retain the separate approval
+gates and verify each service, environment and revision before a mutation. This
+instruction does not imply that every app or site is hosted on Render.
+
 ### Commit content and messages
 
 Keep commits small and coherent, with one purpose. Use Conventional Commits:
