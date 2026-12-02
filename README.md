@@ -1755,6 +1755,14 @@ Variants are fingerprinted by `<source-path>:<width>:<format>:<quality>:<source-
 
 `bin/audit` flags pages with heavy image payloads:
 
+Responsive images count as one choice per picture/img element. The page budget
+uses its largest local responsive rendition, falling back to `src` when no local
+responsive source exists. It includes below-fold images, so it is a conservative
+full-page budget, not a measured first-load transfer. Large original-format
+fallback budgets remain visible separately. Check browser-selected URLs at
+supported viewport sizes before changing source artwork.
+
+
 - Single image > 500 KB → warn (> 1 MB → error)
 - Total image weight on one page > 1 MB → warn (> 3 MB → error)
 
@@ -1815,6 +1823,13 @@ Both are **additive**: `'self'`, the pinned inline-script hashes, and every feat
 To weaken a hardening directive (`object-src`, `frame-ancestors`, `base-uri`, `default-src`) or use a non-http scheme, take over the whole header with a `headers:` block in `site.yml` — that replaces the computed policy entirely, pinned hashes included, so reach for it last.
 
 ## SEO and social sharing
+
+Audit title/description length findings are informational editorial prompts.
+[Google documents no fixed character limit](https://developers.google.com/search/docs/appearance/title-link)
+for titles, and [descriptions are truncated as needed](https://developers.google.com/search/docs/appearance/snippet).
+Keep text concise, accurate and useful; do not truncate it solely to meet a count.
+Missing descriptions and duplicate titles remain warnings.
+
 
 Solid SEO ships as standard — there is nothing to install and no
 plugin to configure. Once `environments.production.url` is set in
@@ -2333,7 +2348,7 @@ Rebuilds the site, walks the output, and writes a markdown report to `audit/<YYY
 | Category | Checks |
 | --- | --- |
 | **Links** | Broken internal links and asset references |
-| **SEO** | Title length (>60), description length (>160 or missing), duplicate titles |
+| **SEO** | Advisory title (>60) and description (>160) length; warnings for missing descriptions and duplicate titles |
 | **Accessibility** | Images without `alt`, multiple `<h1>` per page |
 | **Privacy** | External resource loads (URLs not on the site host) |
 | **Dependencies** | Outdated gems via `bundle outdated`, CVEs via `bundle-audit` (if installed) |

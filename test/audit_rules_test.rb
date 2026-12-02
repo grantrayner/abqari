@@ -95,6 +95,20 @@ class AuditRulesTest < Minitest::Test
            "expected an overlong-title finding, got: #{msgs.inspect}"
   end
 
+  def test_title_and_description_length_are_advisory
+    write_page('a/index.html', page(title: 'x' * 80, description: 'y' * 180))
+    run_seo
+    lengths = findings_for('seo').select { |f| f[:message].match?(/\A(?:Title|Description) is /) }
+    assert_equal 2, lengths.size
+    assert lengths.all? { |f| f[:severity] == 'info' }
+  end
+
+  def test_html_entities_count_as_readable_characters
+    write_page('a/index.html', page(title: '&amp;' * 20, description: '&amp;' * 40))
+    run_seo
+    refute findings_for('seo').any? { |f| f[:message].match?(/\A(?:Title|Description) is /) }
+  end
+
   def test_duplicate_titles_are_flagged
     write_page('a/index.html', page(title: 'Same'))
     write_page('b/index.html', page(title: 'Same'))

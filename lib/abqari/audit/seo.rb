@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'cgi'
+
 module Abqari
   class Audit
     # SEO rule. Catches:
@@ -36,28 +38,32 @@ module Abqari
 
       private
 
+      # Length is an editorial review hint, not an SEO validity failure.
+      # Google documents no fixed limit for titles or meta descriptions.
       def check_title(html, url, titles)
         title = html[%r{<title>(.*?)</title>}m, 1]
         return unless title
 
+        title = CGI.unescapeHTML(title)
         (titles[title] ||= []) << url
         return unless title.length > TITLE_MAX_CHARS
 
-        add(category: 'seo', severity: 'warn', location: url,
+        add(category: 'seo', severity: 'info', location: url,
             message: "Title is #{title.length} chars",
-            suggestion: "Aim for #{TITLE_MAX_CHARS} or fewer for search snippets")
+            suggestion: 'Review for clarity and unnecessary branding. Search results truncate by display width; there is no fixed character limit.')
       end
 
       def check_description(html, url)
         desc = html[/<meta name="description" content="([^"]*)"/, 1]
 
+        desc = CGI.unescapeHTML(desc) if desc
         if desc.nil? || desc.empty?
           add(category: 'seo', severity: 'warn', location: url,
               message: 'Missing meta description')
         elsif desc.length > DESC_MAX_CHARS
-          add(category: 'seo', severity: 'warn', location: url,
+          add(category: 'seo', severity: 'info', location: url,
               message: "Description is #{desc.length} chars",
-              suggestion: "Aim for #{DESC_MAX_CHARS} or fewer")
+              suggestion: 'Keep the summary accurate and useful. Search snippets truncate as needed; do not mechanically shorten reporting to a character count.')
         end
       end
 

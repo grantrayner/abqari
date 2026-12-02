@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'cgi'
+
 module Abqari
   class Audit
     # Performance rule. Flags pages whose total image payload would
@@ -7,10 +9,10 @@ module Abqari
     # scores on otherwise-clean static sites.
     #
     # Two thresholds, both per-page:
-    #   - Total image bytes on a page (the page's complete image
-    #     payload across all `<img>` and `<picture><source>` URLs
-    #     pointing at same-origin paths). Warn over 1 MB, error over
-    #     3 MB.
+    #   - Sum the largest local rendition per image element, selecting
+    #     responsive sources when present and fallback src otherwise.
+    #     Warn over 1 MB, error over 3 MB. This includes lazy images;
+    #     it is an asset budget, not measured initial network transfer.
     #   - Single-image bytes. A 5 MB hero in an otherwise-light page
     #     defeats the whole pipeline. Warn at 500 KB, error at 1 MB.
     #
@@ -27,37 +29,64 @@ module Abqari
           next if html =~ /<meta\s+http-equiv=["']refresh/i
 
           url = page_url(file)
-          image_paths = extract_image_urls(html)
-          next if image_paths.empty?
+          groups = image_groups(html)
+          next if groups.empty?
 
-          sizes = image_paths.filter_map { |path| size_for(path) }
+          fallbacks = local_images(html.scan(/<img\b[^>]*>/i).filter_map { |tag| attribute(tag, 'src') })
+          sizes = (groups.flatten + fallbacks).uniq.filter_map { |path| size_for(path) }
           flag_heavy_singles(url, sizes)
-          flag_heavy_page_total(url, sizes)
+          # One rendition is fetched per picture. Use the largest available
+          # source as a conservative budget, not a sum of mutually exclusive
+          # formats or an optimistic smallest-thumbnail estimate.
+          total = groups.uniq.sum do |paths|
+            paths.filter_map { |path| size_for(path)&.last }.max || 0
+          end
+          flag_heavy_page_total(url, total)
+          fallback_total = fallbacks.sum { |path| size_for(path).last }
+          if fallback_total >= PAGE_TOTAL_WARN && fallback_total != total
+            add(category: 'perf', severity: 'info', location: url,
+                message: "Fallback image budget is #{format_kb(fallback_total)}; responsive sources are audited separately",
+                suggestion: 'Review legacy-browser support and compare actual image requests at supported viewport sizes.')
+          end
         end
       end
 
       private
 
-      # Pull every `src="…"` and `srcset="…, …, …"` reference that
-      # looks like a same-origin image path (`/...` or relative). We
-      # only stat same-origin assets — external CDN images aren't
-      # something the audit can size locally.
-      def extract_image_urls(html)
-        urls = []
-
-        html.scan(/<img\s+[^>]*?src="([^"]+)"/i) { urls << ::Regexp.last_match(1) }
-        html.scan(/<source\s+[^>]*?srcset="([^"]+)"/i) do |srcset,|
-          srcset[0].to_s.split(',').each do |entry|
-            url, = entry.strip.split(/\s+/, 2)
-            urls << url if url
-          end
+      # Scope alternatives to their element: identical basenames in different
+      # directories can be unrelated photos. Plain img srcset is responsive too.
+      def image_groups(html)
+        html.scan(%r{<picture\b[^>]*>.*?</picture>|<img\b[^>]*>}im).filter_map do |element|
+          sources = element.scan(/<source\b[^>]*>/i).flat_map { |tag| srcset_urls(tag) }
+          images = element.scan(/<img\b[^>]*>/i)
+          responsive = sources + images.flat_map { |tag| srcset_urls(tag) }
+          local = local_images(responsive)
+          # Do not claim a local byte budget for remote-only alternatives. The
+          # fallback is still useful when the picture has no local sources.
+          local = local_images(images.filter_map { |tag| attribute(tag, 'src') }) if local.empty?
+          local unless local.empty?
         end
+      end
 
-        urls.uniq.reject { |u| u.empty? || u.start_with?('http://', 'https://', 'data:', '#') }
+      def attribute(tag, name)
+        match = tag.match(/(?:\A|\s)#{name}\s*=\s*(["'])(.*?)\1/im)
+        match && CGI.unescapeHTML(match[2])
+      end
+
+      def srcset_urls(tag)
+        value = attribute(tag, 'srcset')
+        return [] unless value
+
+        value.split(',').filter_map { |candidate| candidate.strip.split(/\s+/).first }
+      end
+
+      def local_images(urls)
+        urls.uniq.reject { |url| url.empty? || url.start_with?('http:', 'https:', '//', 'data:', '#') }
+            .select { |url| size_for(url) }
       end
 
       def size_for(url)
-        path = File.join(@site.output_dir, url.sub(%r{\A/}, ''))
+        path = File.join(@site.output_dir, url.split(/[?#]/, 2).first.sub(%r{\A/}, ''))
         return nil unless File.exist?(path) && File.file?(path)
 
         [url, File.size(path)]
@@ -77,16 +106,7 @@ module Abqari
         end
       end
 
-      def flag_heavy_page_total(page_url, sizes)
-        # Sum the smallest variant per logical image — a `<picture>`
-        # block typically lists multiple widths for the same image
-        # under different filenames, but a visitor only fetches one
-        # per breakpoint. Take the smallest per basename as a fair
-        # proxy for "what the visitor actually downloads".
-        per_basename = sizes.group_by { |url, _| basename_key(url) }
-        effective = per_basename.values.map { |group| group.map { |_, b| b }.min || 0 }
-        total = effective.sum
-
+      def flag_heavy_page_total(page_url, total)
         severity = if total >= PAGE_TOTAL_ERROR  then 'error'
                    elsif total >= PAGE_TOTAL_WARN then 'warn'
                    end
@@ -94,18 +114,8 @@ module Abqari
 
         threshold = severity == 'error' ? '3 MB' : '1 MB'
         add(category: 'perf', severity: severity, location: page_url,
-            message: "Total image weight on this page is #{format_kb(total)} (over #{threshold})",
-            suggestion: 'Reduce hero/figure count, or compress further. Consider lazy-loading below-fold images via `loading="lazy"` (already default on auto-optimised images).')
-      end
-
-      def basename_key(url)
-        # Strip the `-<width>.<hash>` fingerprint suffix so variants of
-        # the same source coalesce: hero-1200.abc123.jpg → hero.jpg
-        # and hero-800.def456.avif → hero.avif both bucket under their
-        # base filename.
-        bn = File.basename(url)
-        ext = File.extname(bn)
-        bn.sub(/-\d+\.[0-9a-f]+#{Regexp.escape(ext)}\z/, ext)
+            message: "Image rendition budget on this page is #{format_kb(total)} (over #{threshold})",
+            suggestion: 'Reduce image dimensions or compression size. This is a conservative full-page rendition budget; measure actual requests at supported viewport sizes too.')
       end
 
       def format_kb(bytes)

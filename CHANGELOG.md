@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Long SEO titles and descriptions are now editorial advice, not build
+  warnings.** Fixed character counts were treated as validity limits although
+  search results truncate to available display width. Missing descriptions and
+  duplicate titles remain warnings; length checks decode HTML entities first.
+
+### Fixed
+
+- **Responsive images could be reported as oversized despite smaller browser
+  renditions.** The audit read only the first character of each source srcset
+  and counted the original-format fallback instead. It now groups alternatives
+  by picture/img element and budgets the largest local responsive rendition,
+  without adding mutually exclusive encodings. Heavy fallback budgets remain
+  visible as information, and oversized individual assets still raise findings.
+
 ## [1.3.2] — 2026-11-20
 
 ### Changed
