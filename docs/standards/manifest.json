@@ -2,15 +2,15 @@
   "schema": 1,
   "project": "abqari",
   "stack": "abqari-engine",
-  "release": "2026-12-01.4",
+  "release": "2026-12-02.1",
   "source": "claude-shared/standards",
-  "source_digest": "b44d6fdbd310a24d529594a345dbcfa0beaa96a49cb95cc63e9708ebcac9b5b4",
+  "source_digest": "a8e005b8444fe8815fc9015b09c1477f853a71a35474ee0d622d6b2dd1bba758",
   "revision_kind": "sha256-content-snapshot",
   "files": {
     "bin/check-standards": "5e5547697da9aaad4286fb8db16ea257a689278e54f2494aef96fef4d5bf7bfa",
     "docs/standards/common/engineering.md": "2ad4eddb5fa1d4fe9379035e3d1cf562377a534c20c028fce1aadd2af87d99f0",
     "docs/standards/common/security.md": "fe30c8acc767d02d9c5819cc69c485b7428366a3865d948a759f3a7f3939ce62",
-    "docs/standards/common/workflow.md": "786c74a045686a3accf41395b2c399417fa25dc71c9bb860a3f57114f139fb60",
+    "docs/standards/common/workflow.md": "1be7678acf890b10254605b14ea53838c18b4294c8b0fd19d45d972b0adf249d",
     "docs/standards/project.md": "bc48ff8a4c03c08d77d938e654657f150a9c465b31bd8044b003e9b80b3726d3",
     "docs/standards/stacks/abqari-engine.md": "e87a63d000298fe039978bcaf58891bd04b90d22236c8fe13bbfe8e6d7f44c88"
   }

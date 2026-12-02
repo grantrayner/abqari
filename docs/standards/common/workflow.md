@@ -8,6 +8,43 @@ Preserve unrelated local work and existing staged changes. Inspect the current
 branch before editing; do not switch branches, merge, reset or stash someone
 else's work merely to satisfy this convention. Use an isolated worktree when needed.
 
+### Dependencies before new features
+
+Before implementing a new feature in any app or site, review and update all of
+that project's dependencies first. Inventory runtime/framework, production,
+development, build and test packages, transitive lockfile dependencies, vendored
+client libraries and applicable toolchain pins. Check current stable releases and
+security advisories using authoritative sources; an install that merely satisfies
+an old lockfile is not an update check. If everything is current, record that
+result rather than creating an empty dependency commit.
+
+Prepare dependency updates as a separate maintenance change before feature code.
+Review release notes, supported runtimes, compatibility, migration requirements,
+licences and security impact; update declarations, locks and generated/vendor
+assets together where the project requires them. Do not silently ignore a newer
+major release because the existing constraint excludes it. Identify breaking
+changes and resolve the upgrade plan with Grant before changing established
+interfaces, workflows or data. An abandoned dependency needs a maintained
+replacement or an explicit decision from Grant, not an indefinite silent pin.
+
+Shared framework/runtime pins and testing dependencies must be updated through
+their canonical owner and coordinated with the testing workstream. Do not fork
+shared policy, overwrite concurrent work, relax checks or mix an unrelated
+workstream's changes into the dependency update. Preserve provider API contracts
+unless their migration is explicitly included and reviewed.
+
+Run the project's required dependency/security audits and affected verification,
+including a clean reproducible build and the full suite required for dependency
+changes. Resolve failures before starting the feature. Present the exact dependency
+commit proposal and obtain approval; commit it separately, then ask separately
+whether to push/deploy that update. A deferred production push does not prevent
+feature work once the dependency baseline is verified and locally committed.
+If an update is blocked or must be deferred, explain the exact dependency,
+reason, risk and follow-up, and obtain Grant's explicit exception before beginning
+the feature. Feature authorisation alone does not waive this rule or approve a
+commit, release or deployment. This gate applies to new feature work; it does not
+require restarting an already active task or delay an urgent defect investigation.
+
 ### When to propose a commit
 
 Proactively propose a commit when a coherent feature, fix, content batch or
@@ -126,6 +163,8 @@ Maintain curated `CHANGELOG.md` entries under `Unreleased` with meaningful chang
 date and group them for release. Use Added, Changed, Deprecated, Removed, Fixed and
 Security where applicable. User-facing changes pages should render these notes,
 not raw Git logs; Sinatra uses authenticated `/changes`, static sites `/changes/`.
+Keep these pages available by direct URL only; do not add visible navigation or
+footer links. Language controls within a Changes page may remain.
 Build the displayed version/revision from release metadata, not runtime Git access.
 Keep private approvals, security detail and operational evidence out of public
 notes and static build output. If versioning, pages or tooling are absent, report
