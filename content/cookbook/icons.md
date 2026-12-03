@@ -3,8 +3,6 @@ title: Add icons (Font Awesome / Bootstrap Icons / Heroicons)
 description: Three icon options with first-class support — vendored or kit-based, all opt-in via config.
 ---
 
-# Add icons
-
 Three options ship with first-class support, plus a documented pattern for any other library:
 
 | Option | Distribution | Opt-in | CSP |

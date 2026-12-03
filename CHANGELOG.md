@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Fixed
+
+- **Archive and workshop-series pages no longer receive missing Book/Event
+  warnings.** Their URL prefixes resembled individual items, so the SEO audit
+  asked listings for inappropriate structured data. It now checks source-page
+  collection membership while retaining warnings for individual items.
+- **Cookbook recipes no longer repeat their page title.** Both the collection
+  layout and Markdown rendered a heading; recipes now use the layout's title.
 
 ## [1.3.3] — 2026-12-02
 

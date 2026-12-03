@@ -3,8 +3,6 @@ title: Co-locate images with content (bundle pattern)
 description: Drop images next to the markdown they belong to. Renaming or deleting a post takes its assets with it; URLs are predictable.
 ---
 
-# Co-locate images with content (bundle pattern)
-
 Two places where images live in an Abqari site:
 
 - **Site-wide** — logo, favicons, OG fallback. These belong in `public/`.

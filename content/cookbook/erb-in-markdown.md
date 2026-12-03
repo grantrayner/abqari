@@ -3,8 +3,6 @@ title: Run ERB in markdown content (per-page opt-in)
 description: "Inline dynamic values, render partials, and call helpers from inside a markdown body. Off by default, opt in per page with `erb: true`."
 ---
 
-# Run ERB in markdown content
-
 By default, Abqari runs the markdown body straight through commonmarker. ERB tags like `<%= 1 + 1 %>` are treated as literal text and HTML-escaped — fine for code blocks, useless for dynamic content.
 
 When a page needs a value that changes between builds — "Updated <date>", "<count> posts", computed years, an inline partial render — opt in with frontmatter:

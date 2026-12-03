@@ -3,8 +3,6 @@ title: Add a photo carousel
 description: Slideshow view of any collection. Vanilla JS, no Bootstrap, CSP-safe.
 ---
 
-# Add a photo carousel
-
 Abqari ships a lightweight slideshow for browsing a collection one item at a time. Used in the [grphotos](https://github.com/example/grphotos) reference site as `/carousel/`. No Bootstrap, no jQuery, no inline scripts — works under the strict default CSP.
 
 ## Render the carousel

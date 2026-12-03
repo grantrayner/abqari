@@ -3,8 +3,6 @@ title: Choose what appears on index cards
 description: Toggle the bits of metadata shown on blog, photo, and publication index cards via simple config booleans. No layout edits required.
 ---
 
-# Choose what appears on index cards
-
 Each index page (blog list, photo gallery, publications list) renders a card per item. What appears on the card — description, date, reading time, camera, ISBN — varies by use case. Abqari ships toggles per collection so you can pick without editing layouts.
 
 ## Where the toggles live

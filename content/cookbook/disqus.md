@@ -3,8 +3,6 @@ title: Add Disqus comments
 description: Drop Disqus into post pages with one partial.
 ---
 
-# Add Disqus comments
-
 [Disqus](https://disqus.com/) is the easiest way to add comments to a static site. Trade-off: it's a third-party service that loads ~700KB of JavaScript and trackers — privacy-conscious users may prefer [Cusdis](https://cusdis.com/) or just no comments.
 
 ## 1. Sign up and get your shortname

@@ -3,8 +3,6 @@ title: Feature one item on the home page
 description: Pin a specific publication, post, or photo to the top of your home page using a slug-based config knob.
 ---
 
-# Feature one item on the home page
-
 A common pattern for the three Abqari pillars (writing, photos, publications): show one specific item prominently on the home page — the latest book, a featured essay, a photo of the week. Abqari ships `site.featured(collection, slug)` for this.
 
 ## Set the slug in config

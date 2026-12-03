@@ -78,6 +78,7 @@ module Abqari
 
       def check_workshop_event_jsonld(html, url)
         return unless url.start_with?('/workshops/') && url != '/workshops/'
+        return unless collection_item?(url, 'workshops')
         return if url.include?('/page/')
         return if html.match?(/"@type"\s*:\s*"Event"/)
 
@@ -88,6 +89,7 @@ module Abqari
 
       def check_publication_book_jsonld(html, url)
         return unless url.start_with?('/publications/', '/books/')
+        return unless collection_item?(url, 'publications', 'books')
         return if url.match?(%r{\A/(publications|books)/\z})
         return if url.include?('/page/')
         return if html.match?(/"@type"\s*:\s*"Book"/)
@@ -95,6 +97,17 @@ module Abqari
         add(category: 'seo', severity: 'warn', location: url,
             message: 'Publication has no Book JSON-LD',
             suggestion: 'Check that `_book_jsonld` is rendered from the publication layout and the page has a title')
+      end
+
+      # Archives and generated taxonomies can share an item's URL prefix.
+      # Use source metadata so those listings are not mistaken for a book/event;
+      # retain the URL-based checks for HTML without a corresponding source page.
+      def collection_item?(url, *collections)
+        @pages_by_url ||= @site.all_pages.to_h { |page| [page.url, page] }
+        page = @pages_by_url[url]
+        return true unless page
+
+        page.respond_to?(:collection) && collections.include?(page.collection)
       end
 
       def flag_duplicate_titles(titles)

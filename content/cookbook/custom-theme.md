@@ -3,8 +3,6 @@ title: Build your own theme
 description: Start from the `custom` theme — a fully-commented copy of `minimal` with every class Abqari uses already there. Edit, ship.
 ---
 
-# Build your own theme
-
 Three of the shipped themes (`minimal`, `magazine`, `notebook`) are opinionated visual identities. The fourth (`bootstrap`) bundles Bootstrap 5. The fifth (`custom`) is the **starter for sites that want their own look** — a copy of `minimal` with prominent comments at every customisation point.
 
 Use `custom` when:

@@ -3,8 +3,6 @@ title: Use Bootstrap from a CDN
 description: Skip the 232 KB vendored CSS in favour of a pinned CDN version with SRI integrity hashes.
 ---
 
-# Use Bootstrap from a CDN
-
 The shipped `bootstrap` theme vendors Bootstrap 5.3.8 — both the CSS (~232 KB) and the JS bundle (~80 KB) — so the strict default CSP (`'self'` only) keeps working. The dist files live under `themes/bootstrap/public/` and are copied to `/css/bootstrap.min.css` and `/js/bootstrap.bundle.min.js` in the build output, alongside their sourcemaps. That's the right default for privacy-conscious sites.
 
 But sometimes you want the CDN: smaller repo, easier upgrades, browser cache potentially shared with other Bootstrap sites you visit (though [origin-keyed caching](https://developer.chrome.com/blog/http-cache-partitioning/) has weakened this benefit).

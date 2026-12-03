@@ -3,8 +3,6 @@ title: Theme primitives — tokens, containers, breakpoints
 description: The CSS variables and conventions Abqari themes share. Override individually to retune your site without touching every component.
 ---
 
-# Theme primitives
-
 Abqari ships a small set of CSS custom-property tokens that themes share — spacing scale, container widths, border radii — plus documented breakpoint conventions for media queries. Use these in your custom theme so components stay consistent and a single change cascades everywhere.
 
 The tokens live in `app/assets/css/_common.css` (loaded before any theme). Themes can override individual tokens by re-declaring them in their own `:root` block.

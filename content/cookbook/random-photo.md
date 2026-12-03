@@ -3,8 +3,6 @@ title: Show a random photo on the home page
 description: A discovery-friendly alternative to "latest" — surface a different photo on every build (or every visit, with a small JS bump).
 ---
 
-# Show a random photo on the home page
-
 For photo galleries, "latest" isn't always the best home-page anchor. A random photo from the archive surfaces older work that would otherwise sink to the bottom. Two ways to do it: at build time (deterministic per build) or at visit time (different on every page load).
 
 ## Build-time: random per deploy

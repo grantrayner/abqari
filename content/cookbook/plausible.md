@@ -3,8 +3,6 @@ title: Add Plausible analytics
 description: Privacy-friendly analytics with no cookie banner needed. First-class config support — one line and you're done.
 ---
 
-# Add Plausible analytics
-
 [Plausible](https://plausible.io/) is a lightweight, GDPR-friendly analytics service that doesn't use cookies. Tracker is ~1 KB and doesn't require a cookie consent banner.
 
 Abqari has built-in support — you don't need to edit `_head.html.erb` or wrestle with the CSP. One config line and the rest is automatic.

@@ -3,8 +3,6 @@ title: Build a single-page portfolio
 description: Use Abqari for a personal site, CV, or landing page with no posts. The "long single page" pattern, plus when not to use it.
 ---
 
-# Build a single-page portfolio
-
 Abqari ships blog-shaped examples by default, but it works just as well as a one-page personal site or portfolio. This recipe shows the pattern: one long `index.md` with a two-column narrative layout (heading-left, prose-right), an image gallery for photos, and the contact button. No posts, no tag pages, no pagination.
 
 ## What you'll have

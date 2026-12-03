@@ -3,8 +3,6 @@ title: Deploy to Cloudflare Pages
 description: Free tier, unmetered bandwidth, edge-cached HTML. The recommended host.
 ---
 
-# Deploy to Cloudflare Pages
-
 Cloudflare Pages serves your `_site/` from edge caches near every visitor, free for personal sites, with unmetered bandwidth. It's the recommended Abqari host.
 
 ## Two ways to deploy

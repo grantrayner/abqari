@@ -3,8 +3,6 @@ title: Show "Up next" below a blog post
 description: A single-card link to the next chronologically-newer post, rendered below the article body. Reuses your blog index's card style for visual consistency.
 ---
 
-# Show "Up next" below a blog post
-
 Adds a single "Up next" card below each post body, linking to the chronologically-newer post in the same collection. The newest post in the archive shows no card — there is no "next." Sits above the related-items block when both are enabled.
 
 ```

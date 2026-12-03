@@ -3,8 +3,6 @@ title: Turn a collection off without deleting content
 description: Toggle photos, publications, or any custom collection off with a single config flag — content stays on disk, ready to flip back.
 ---
 
-# Turn a collection off without deleting content
-
 You're rebuilding your photo gallery and don't want it visible yet. Or you don't sell books and the publications section isn't relevant. Or you're spinning up a writing-only site and want to start without the photo demo content getting in the way.
 
 Don't delete the content directory. Use the `enabled:` flag.

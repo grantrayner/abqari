@@ -3,8 +3,6 @@ title: Migrate from Jekyll
 description: Port a Jekyll site's content and structure to Abqari.
 ---
 
-# Migrate from Jekyll
-
 Abqari's structure is close enough to Jekyll's that most migrations take an hour or two. The core decisions are similar (markdown, front matter, layouts, post collections), but the details differ.
 
 ## Side-by-side mapping

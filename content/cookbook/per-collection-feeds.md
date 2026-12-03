@@ -3,8 +3,6 @@ title: Per-collection RSS + JSON Feed
 description: Different audiences subscribe to different streams. Each collection can emit its own RSS + JSON Feed, opt-in per collection.
 ---
 
-# Per-collection RSS + JSON Feed
-
 When you have a blog, a photo gallery, AND a list of publications on the same site, your audience may want to subscribe to one stream but not another. Abqari can emit independent feeds per collection — each at its own URL, with its own auto-discovery `<link>` tag.
 
 ## Defaults

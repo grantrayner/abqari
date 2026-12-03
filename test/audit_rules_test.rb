@@ -34,6 +34,7 @@ class AuditRulesTest < Minitest::Test
     end
     site.define_singleton_method(:env) { :production }
     site.define_singleton_method(:taxonomy_pages) { [] }
+    site.define_singleton_method(:all_pages) { [] }
     site
   end
 
@@ -139,6 +140,47 @@ class AuditRulesTest < Minitest::Test
     run_seo
     msgs = findings_for('seo').map { |f| f[:message] }
     refute_includes msgs, 'Workshop has no Event JSON-LD'
+  end
+
+  def test_collection_listings_do_not_require_item_structured_data
+    archive = Struct.new(:url, :collection).new('/publications/archive/', nil)
+    book_index = Struct.new(:url, :collection).new('/books/backlist/', nil)
+    series = Struct.new(:url).new('/workshops/series/crisis-programme/')
+    @site.define_singleton_method(:all_pages) { [archive, book_index, series] }
+    [archive, book_index, series].each do |listing|
+      write_page("#{listing.url.delete_prefix('/')}index.html",
+                 page(title: listing.url, description: nil))
+    end
+
+    run_seo
+
+    messages = findings_for('seo').map { |finding| finding[:message] }
+    refute_includes messages, 'Publication has no Book JSON-LD'
+    refute_includes messages, 'Workshop has no Event JSON-LD'
+    assert_equal 3, messages.count('Missing meta description'),
+                 'Other SEO checks must still run on listings'
+  end
+
+  def test_collection_items_named_like_listings_still_require_structured_data
+    book = Struct.new(:url, :collection).new('/publications/archive/', 'publications')
+    workshop = Struct.new(:url, :collection).new('/workshops/series/', 'workshops')
+    @site.define_singleton_method(:all_pages) { [book, workshop] }
+    [book, workshop].each do |item|
+      write_page("#{item.url.delete_prefix('/')}index.html", page(title: item.url))
+    end
+
+    run_seo
+
+    messages = findings_for('seo').map { |finding| finding[:message] }
+    assert_includes messages, 'Publication has no Book JSON-LD'
+    assert_includes messages, 'Workshop has no Event JSON-LD'
+  end
+
+  def test_publication_with_book_jsonld_is_not_flagged
+    extras = %(<script type="application/ld+json">{"@type":"Book","name":"Field guide"}</script>)
+    write_page('publications/field-guide/index.html', page(extras: extras))
+    run_seo
+    refute findings_for('seo').any? { |finding| finding[:message] == 'Publication has no Book JSON-LD' }
   end
 
   def test_redirect_stubs_are_skipped

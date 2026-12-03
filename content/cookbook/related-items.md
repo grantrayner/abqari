@@ -3,8 +3,6 @@ title: Show related items below a post / photo / book
 description: Configurable related-items block at the bottom of every show view, ranked by tag / series / country overlap. Per-collection toggles for on/off and item count.
 ---
 
-# Show related items below a post / photo / book
-
 Each post, photo, and publication can have a "Related" block at the bottom — items from the same collection that share tags, series, country (or any other front-matter field). Abqari ranks candidates by overlap and shows the top N.
 
 Wired in by default. Configurable per collection.

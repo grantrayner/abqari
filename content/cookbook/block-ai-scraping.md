@@ -3,8 +3,6 @@ title: Block AI training scrapers
 description: One config flag tells the major AI training crawlers to leave your content alone, without affecting search indexing.
 ---
 
-# Block AI training scrapers
-
 Most AI training crawlers identify themselves and respect robots.txt. Abqari ships with a config flag that adds explicit blocks for the major ones — OpenAI, Anthropic, Google's AI carve-out, Apple's AI carve-out, Meta, Perplexity, Common Crawl, and others — so your content isn't ingested for model training without consent.
 
 This is **on by default**. It's the kind of thing where the safer default is "respect the author's likely preference"; flip it off if you actively want AI training to use your work.

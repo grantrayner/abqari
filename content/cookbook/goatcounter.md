@@ -3,8 +3,6 @@ title: Add GoatCounter analytics
 description: A simpler, free, self-hostable alternative to Plausible. No account-bound script key — works with any GoatCounter instance.
 ---
 
-# Add GoatCounter analytics
-
 [GoatCounter](https://www.goatcounter.com/) is a privacy-friendly analytics service with a generous free tier and an open-source, self-hostable backend. No cookies, no fingerprinting, no consent banner.
 
 It doesn't have first-class config support like [Plausible](/cookbook/plausible/), so this is a manual wire-up — but it's only ~20 lines.
