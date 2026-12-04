@@ -1,0 +1,4 @@
+source 'https://rubygems.org'
+
+# Separate from application dependencies so auditing does not boot the app.
+gem 'bundler-audit', '~> 0.9'

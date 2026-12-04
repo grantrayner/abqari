@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Changed
+
+- **Dependency patches can merge after the required checks pass.** Dependabot now
+  covers the audit tooling and Render action dependencies, with daily security
+  scans and protected patch merging. The Render action tests run for every pull
+  request so their required check cannot be skipped by a path filter.
 
 ## [1.3.4] — 2026-12-03
 

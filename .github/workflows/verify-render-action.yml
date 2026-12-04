@@ -1,19 +1,20 @@
 name: Verify site header check action
 on:
   push:
-    branches: [main]
-    paths: ['actions/render-static/**', '.github/workflows/verify-render-action.yml']
+    branches: [main, 'verify/**']
   pull_request:
-    paths: ['actions/render-static/**', '.github/workflows/verify-render-action.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
+    name: Render action verification
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         with:
           bundler-cache: true
