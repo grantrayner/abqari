@@ -37,13 +37,16 @@ jobs:
       env:
         GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
       run: |
-        gh api graphql   -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}"   -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ref(qualifiedName: "refs/heads/main") { branchProtectionRule { requiresStatusChecks requiresStrictStatusChecks requiredStatusCheckContexts } } } }'   > "$RUNNER_TEMP/dependency-protection.json"
-        # Refuse to enable auto-merge if the required test gates have disappeared.
+        # Active rules are readable with the built-in token; classic protection is admin-only.
+        gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" > "$RUNNER_TEMP/dependency-protection.json"
+        # Require current-base tests from GitHub Actions before requesting auto-merge.
         jq -e --argjson expected '["test (3.3)","test (3.4)","test (4.0)","audit","bundle-audit","stranger (ruby:3.3-slim)","stranger (ruby:3.4-slim)","stranger (ruby:4.0-slim)","Dependency security","check","Render action verification"]' '
-          .data.repository.ref.branchProtectionRule as $rule |
-          ($rule.requiresStatusChecks == true) and
-          ($rule.requiresStrictStatusChecks == true) and
-          (($expected - $rule.requiredStatusCheckContexts) | length == 0)
+          any(.[];
+            .type == "required_status_checks" and
+            .parameters.strict_required_status_checks_policy == true and
+            (($expected - [.parameters.required_status_checks[] |
+              select(.integration_id == 15368) | .context]) | length == 0)
+          )
         ' "$RUNNER_TEMP/dependency-protection.json"
     - name: Enable native automatic merge for the examined commit
       if: steps.metadata.outputs.maintainer-changes != 'true' && steps.metadata.outputs.update-type
@@ -67,11 +70,14 @@ jobs:
       env:
         GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
       run: |
-        gh api graphql   -f owner="${GITHUB_REPOSITORY%/*}" -f name="${GITHUB_REPOSITORY#*/}"   -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ref(qualifiedName: "refs/heads/main") { branchProtectionRule { requiresStatusChecks requiresStrictStatusChecks requiredStatusCheckContexts } } } }'   > "$RUNNER_TEMP/dependency-protection.json"
-        # Refuse to enable auto-merge if the required test gates have disappeared.
+        # Active rules are readable with the built-in token; classic protection is admin-only.
+        gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" > "$RUNNER_TEMP/dependency-protection.json"
+        # Require current-base tests from GitHub Actions before requesting auto-merge.
         jq -e --argjson expected '["test (3.3)","test (3.4)","test (4.0)","audit","bundle-audit","stranger (ruby:3.3-slim)","stranger (ruby:3.4-slim)","stranger (ruby:4.0-slim)","Dependency security","check","Render action verification"]' '
-          .data.repository.ref.branchProtectionRule as $rule |
-          ($rule.requiresStatusChecks == true) and
-          ($rule.requiresStrictStatusChecks == true) and
-          (($expected - $rule.requiredStatusCheckContexts) | length == 0)
+          any(.[];
+            .type == "required_status_checks" and
+            .parameters.strict_required_status_checks_policy == true and
+            (($expected - [.parameters.required_status_checks[] |
+              select(.integration_id == 15368) | .context]) | length == 0)
+          )
         ' "$RUNNER_TEMP/dependency-protection.json"
