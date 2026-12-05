@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Checkout checks can verify repeated Shopify purchase placements.** Pages
+  with buttons at both ends failed the single-product assumption before checkout
+  was tested. Optional `product_selector` fixtures identify each placement while
+  retaining product identity, uniqueness, visibility and card-entry checks.
+
 - Explain that script protection is enabled by default, how to allow a trusted
   integration with `csp:`, and when the full `headers:` override applies.
 

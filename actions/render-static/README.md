@@ -26,6 +26,16 @@ customer or payment details or submit orders. Successful Shopify checks remove
 their test items; unpaid Folio sessions expire under normal retention rules.
 Checkout session identifiers are redacted from the evidence.
 
+A Shopify fixture normally requires exactly one `data-product-id` wrapper.
+If a page intentionally repeats its purchase button, add one fixture per
+placement and set `product_selector` to the wrapper's CSS selector, for example
+`".buy-inline [data-product-id]"` and `".buy-close [data-product-id]"`.
+Each selector must match exactly one visible wrapper with the configured
+`product_id`. The check waits for its button and scopes the Shopify frame to
+that wrapper; missing, ambiguous and wrong-product matches still fail. Keep
+`inline: false` for iframe buttons, including frames inside a `.buy-inline`
+layout. Use `inline: true` only for a button directly inside the wrapper.
+
 Site workflows run the build and local checks on pushes and pull requests.
 Production checks run on `main` pushes and manual runs. A production check can
 flag a deploy that is still in progress; rerun it after Render reports live.
@@ -51,5 +61,6 @@ bundle exec ruby actions/render-static/test/header_policy_test.rb
 node --test actions/render-static/test/policy.test.mjs
 node --test actions/render-static/test/browser_options.test.mjs
 node actions/render-static/test/browser_gate.mjs
+node actions/render-static/test/shopify_button_gate.mjs
 RENDER_CHECK_BROWSER=chrome node actions/render-static/test/browser_gate.mjs
 ```

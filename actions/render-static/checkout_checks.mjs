@@ -1,4 +1,5 @@
 import { waitForFolioPurchaseLink } from './folio_purchase_link.mjs';
+import { waitForShopifyPurchaseButton } from './shopify_purchase_button.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, stat, realpath } from 'node:fs/promises';
@@ -106,11 +107,8 @@ async function openPage(context, path, violations) {
 
 async function shopify(context, test, violations) {
   const page = await openPage(context, test.path, violations);
-  const product = page.locator(`[data-product-id="${test.product_id}"]`);
-  assert.equal(await product.count(), 1, 'Configured Shopify product is missing or duplicated');
-  const inline = product.getByRole('button', { name: /^Add (?:PDF )?to cart$/ });
-  if (test.inline) await inline.click();
-  else await page.frameLocator(`iframe[name="frame-product-${test.product_id}"]`).getByRole('button', { name: /^Add (?:PDF )?to cart$/ }).click();
+  const button = await waitForShopifyPurchaseButton(page, test);
+  await button.click();
   const cart = page.frameLocator('iframe[name="frame-cart"]');
   await cart.getByText(test.product_name, { exact: true }).waitFor({ state: 'visible' });
   const checkout = cart.getByRole('button', { name: 'Checkout', exact: true });
