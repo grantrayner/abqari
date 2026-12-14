@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Site header checks no longer use a deprecated Node 20 action.** The shared
+  `render-static` action now saves evidence with SHA-pinned `upload-artifact`
+  v7.0.2, which runs on Node 24 and keeps the existing zipped reports.
+
 - **Checkout checks can verify repeated Shopify purchase placements.** Pages
   with buttons at both ends failed the single-product assumption before checkout
   was tested. Optional `product_selector` fixtures identify each placement while
