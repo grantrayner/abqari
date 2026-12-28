@@ -28,6 +28,6 @@ group :development do
   # default gem set on different schedules; pin so CI passes under
   # Bundler's frozen mode regardless of which Ruby minor we're on.
   gem 'ostruct', '~> 0.6'
-  gem 'rexml', '~> 3.3'
-  gem 'simplecov', '~> 1.0', require: false  # line coverage; opt-in via COVERAGE=1
+  gem 'rexml', '~> 3.5'
+  gem 'simplecov', '~> 1.3', require: false  # line coverage; opt-in via COVERAGE=1
 end
