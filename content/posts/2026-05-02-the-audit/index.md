@@ -16,7 +16,7 @@ bin/audit
 
 ```
 Built 194 page(s) in production → _site/
-Audit complete: audit/2026-05-21-1428.md (0 error, 4 warn, 174 info)
+Audit complete: audit/2026-05-21-142800-123456.md (0 error, 4 warn, 174 info)
 ```
 
 ## What's checked
@@ -26,7 +26,9 @@ Audit complete: audit/2026-05-21-1428.md (0 error, 4 warn, 174 info)
 | **Links** | Broken internal links and asset references |
 | **SEO** | Title length (>60), description length (>160 or missing), duplicate titles |
 | **Accessibility** | Images without `alt`, multiple `<h1>` per page, missing skip link, unlabelled `<nav>` |
-| **Privacy** | External resource loads (URLs not on the site host) |
+| **Privacy** | Images, scripts and other files loaded from another site |
+| **Performance** | Large pages and oversized images |
+| **Security** | Restricted articles and code the browser may block |
 | **Dependencies** | Outdated gems via `bundle outdated`, CVEs via `bundle-audit` |
 | **Content** | Posts without descriptions, single-use tags, frontmatter validation |
 
@@ -36,8 +38,7 @@ dependency findings, and then groups findings by category with
 severity (`error`, `warn`, `info`) and a suggestion where
 applicable.
 
-Reports accumulate in `audit/` — useful to commit so you have a
-diffable history of site quality over time.
+Open the dated report in `audit/` with a text editor. These reports stay on your computer by default. Keep them private if they include sensitive details.
 
 ## Frontmatter validation
 
@@ -80,26 +81,7 @@ on warnings too, change to `--strict=warn`.
 
 ## Dependency security check
 
-For CVE scanning, install `bundler-audit` once:
-
-```bash
-gem install bundler-audit
-```
-
-When available, the audit runs `bundle-audit check --update` —
-which refreshes the `ruby-advisory-db` (~1,100 advisories) — and
-parses every finding into a structured report:
-
-- **Severity** — Critical/High → `error`, Medium → `warn`,
-  Low → `info` (driven by the CVE's own criticality)
-- **Identifier** — GHSA or CVE number
-- **Vulnerable version** — what's in your `Gemfile.lock`
-- **Title** — the human-readable advisory description
-- **Upgrade path** — the version constraint that resolves the issue
-- **Suggested command** — `bundle update <gem>` you can copy/paste
-
-Without `bundle-audit` installed, the audit still runs; the
-dependency section just notes the CVE check was skipped.
+New sites include `bundler-audit`. On an older site, run `bundle add bundler-audit --group development` in the site folder. Run `bin/audit --strict` to check for known problems. An unavailable scanner is listed as skipped. If the scanner runs but cannot finish, strict mode stops. Check your internet connection and try again.
 
 ## Compared to GitHub Dependabot
 
@@ -120,24 +102,11 @@ What `bin/audit` does that Dependabot doesn't:
   content** — not just dependencies.
 - **Uses the same `ruby-advisory-db`** Dependabot uses for Ruby,
   just at a single point in time.
-- **Outputs to git-trackable markdown.** A diffable `audit/`
-  history of every check.
+- **Keeps a local record.** Compare dated reports to see what changed.
 
-Use both: Dependabot (or similar) for continuous monitoring;
-`bin/audit` for a comprehensive snapshot before deploys.
+## Automated publication
 
-## Wiring into CI
-
-The site skeleton's GitHub Actions workflows run the audit on
-every push, upload the markdown report as an artifact, and deploy
-regardless. You can review the audit attached to each successful
-deploy without it ever blocking a release. For PR gates, use the
-`--strict` mode above to fail the workflow on errors.
-
-The engine's own CI also gates on `bin/audit --strict` plus
-`bundle-audit check --update` plus the full test suite — see
-`.github/workflows/ci.yml` and the [Deploying](/guides/deploying/)
-guide for the release-time variant.
+When enabled, the supplied workflows run `bin/audit --strict`. It builds and checks the website in one step. Errors stop publication. Cloudflare and GitHub Pages upload reports to GitHub Actions. Render builds its own copy after the checks pass.
 
 ## See also
 

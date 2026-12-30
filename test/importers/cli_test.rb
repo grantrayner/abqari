@@ -84,7 +84,7 @@ class ImporterCliTest < Minitest::Test
               site_root: @site_root)
     end
     archived = Dir.glob(File.join(@site_root, 'content', 'archive', '**', 'index.md'))
-    assert_equal 4, archived.size
+    assert_equal 3, archived.size
   end
 
   def test_dry_run_writes_no_files

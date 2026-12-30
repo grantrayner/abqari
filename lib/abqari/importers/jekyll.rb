@@ -149,7 +149,7 @@ module Abqari
         content     = format_yaml(frontmatter) + "\n" + raw_md.sub(/\n*\z/, "\n")
 
         unless @opts.dry_run
-          FileUtils.mkdir_p(bundle_dir) unless @opts.flat
+          FileUtils.mkdir_p(File.dirname(index_path))
           File.write(index_path, content)
         end
 

@@ -42,8 +42,8 @@ class GhostImporterTest < Minitest::Test
     report = Ghost.new(source: @fixture, opts: @opts).run!
     # 3 fixture posts: hello-ghost (published), members-only
     # (published, members visibility), draft-post (draft → skip).
-    assert_equal 2, report.count(:imported)
-    assert_equal 2, imported_files.size
+    assert_equal 1, report.count(:imported)
+    assert_equal 1, imported_files.size
   end
 
   def test_resolves_tags_via_join_table
@@ -60,10 +60,11 @@ class GhostImporterTest < Minitest::Test
     assert_match(/After the card/, body)
   end
 
-  def test_members_visibility_recorded_in_frontmatter
-    Ghost.new(source: @fixture, opts: @opts).run!
-    body = File.read(imported_files.find { |p| p.include?('members-only') })
-    assert_match(/visibility:\s*members/, body)
+  def test_members_only_article_is_skipped_before_conversion
+    report = Ghost.new(source: @fixture, opts: @opts).run!
+    assert_equal 1, report.count(:skipped)
+    refute imported_files.any? { |path| path.include?('members-only') }
+    refute_includes report.to_markdown, 'Members only'
   end
 
   def test_writes_redirect_from_from_slug

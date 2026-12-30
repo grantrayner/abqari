@@ -384,8 +384,12 @@ module Abqari
         count = changed_paths.size
         Log.info "Change detected (#{count} file#{'s' unless count == 1}). Rebuilding…"
         warn_stale_ruby if changed_paths.any? { |p| p.end_with?('.rb') }
-        @site.build(incremental: true)
-        @scope = changed_paths.all? { |p| p =~ CSS_PATTERN } ? 'css' : 'all'
+        # Posts affect indexes, navigation, feeds and other pages. A file's
+        # mtime alone cannot invalidate those references or remove old URLs.
+        @site.reload_config! if changed_paths.any? { |path| path.end_with?('/config/site.yml') }
+        css_only = changed_paths.all? { |path| path =~ CSS_PATTERN && File.file?(path) }
+        @site.build(incremental: css_only, side_effects: false)
+        @scope = css_only ? 'css' : 'all'
         @version = Time.now.to_f
       end
 

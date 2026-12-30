@@ -99,10 +99,8 @@ jobs:
         with:
           bundler-cache: true
 
-      - name: Install Pagefind (optional — for static search)
-        run: |
-          curl -LSf https://pagefind.app/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Prepare search if enabled
+        run: bash lib/abqari/templates/site_skeleton/.github/scripts/pagefind
 
       - name: Run site audit (strict)
         env:

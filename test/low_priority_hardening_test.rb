@@ -205,7 +205,7 @@ class OptionalReverseMarkdownTest < Minitest::Test
     err = assert_raises(Abqari::UserError) { mod.convert('<p>hi</p>') }
 
     assert_match(/reverse_markdown/, err.message)
-    assert_match(/gem install reverse_markdown/, err.message,
+    assert_match(/bundle add reverse_markdown --group development/, err.message,
                  'the error should say exactly how to fix it')
   ensure
     mod.singleton_class.send(:remove_method, :require)

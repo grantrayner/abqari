@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'json'
+require 'open3'
+
 module Abqari
   class Audit
     # Dependency rule. Two sub-checks:
@@ -18,90 +21,61 @@ module Abqari
 
       private
 
-      # Parses bundler-audit per-finding blocks: gem name, version,
-      # advisory ID, criticality, title, recommended upgrade, ref URL.
-      # Emits one finding per advisory plus a one-liner that updates
-      # every vulnerable gem at once.
       def check_security_advisories
         unless command_available?('bundle-audit')
           add(category: 'deps', severity: 'info', location: 'system',
-              message: 'CVE check skipped: bundler-audit not installed',
-              suggestion: '`gem install bundler-audit` then re-run audit')
+              message: 'Security check skipped because bundler-audit is missing',
+              suggestion: 'Run bundle add bundler-audit --group development and try again.')
           return
         end
 
-        output = `bundle-audit check --update 2>&1`
-        return if output.include?('No vulnerabilities')
+        # The database update prints progress before the one-line JSON report.
+        # A failed update or unreadable report is never a clean result.
+        output, _, status = Open3.capture3('bundle-audit', 'check', '--update', '--format', 'json')
+        results = JSON.parse(output.lines.last.to_s).fetch('results')
+        return scanner_failed unless results.is_a?(Array)
+        return if status.success? && results.empty?
+        return scanner_failed unless status.exitstatus == 1 && results.any?
 
-        vulnerable_gems = parse_bundler_audit_output(output)
-        return if vulnerable_gems.empty?
+        # Binary gems appear once per platform in a cross-platform lockfile.
+        results.uniq { |item| [item.dig('gem', 'name'), item.dig('gem', 'version'), item.dig('advisory', 'id')] }.each do |item|
+          return scanner_failed unless item.fetch('type') == 'unpatched_gem'
 
-        add(
-          category: 'deps',
-          severity: 'info',
-          location: 'Gemfile.lock',
-          message: "#{vulnerable_gems.uniq.size} gem(s) need security updates",
-          suggestion: "Run `bundle update #{vulnerable_gems.uniq.join(' ')}` to address all listed advisories"
-        )
+          gem = item.fetch('gem')
+          advisory = item.fetch('advisory')
+          name = gem.fetch('name')
+          label = "#{name} #{gem.fetch('version')} (#{advisory.fetch('id')})"
+          versions = advisory.fetch('patched_versions').join(' or ')
+          add(category: 'deps', severity: cve_severity(advisory['criticality']),
+              location: 'Gemfile.lock', message: "#{label} — #{advisory.fetch('title')}",
+              suggestion: "Run `bundle update #{name}` #{versions} · #{advisory.fetch('url')}")
+        end
+      rescue JSON::ParserError, KeyError, TypeError, NoMethodError, SystemCallError
+        scanner_failed
       end
 
-      def parse_bundler_audit_output(output)
-        vulnerable_gems = []
+      def scanner_failed
+        add(category: 'deps', severity: 'error', location: 'Gemfile.lock',
+            message: 'The dependency security check did not finish or returned an unreadable report.',
+            suggestion: 'Run bundle-audit check --update and resolve any errors before publishing.')
+      end
 
-        output.split(/\n\s*\n/).each do |block|
-          next unless block =~ /^\s*Name:/
-
-          fields = block.scan(/^\s*([A-Za-z]+):\s*(.+?)\s*$/).to_h
-          name = fields['Name']
-          next unless name
-
-          vulnerable_gems << name
-          emit_advisory_finding(name, fields)
+      def check_outdated_gems
+        output, _, status = Open3.capture3('bundle', 'outdated', '--strict', '--parseable')
+        unless status.success? || (status.exitstatus == 1 && output.include?('newest'))
+          add(category: 'deps', severity: 'warn', location: 'Gemfile',
+              message: 'Could not check for newer gems.', suggestion: 'Run bundle outdated --strict to check again.')
+          return
         end
 
-        vulnerable_gems
-      end
-
-      def emit_advisory_finding(name, fields)
-        advisory    = fields['GHSA'] || fields['CVE'] || 'unknown'
-        criticality = (fields['Criticality'] || 'unknown').downcase
-        version     = fields['Version']
-        title       = fields['Title']
-        solution    = fields['Solution']
-        url         = fields['URL']
-
-        message_parts = ["#{name} #{version}".rstrip, "(#{advisory})"]
-        message_parts << "[#{criticality}]" unless criticality == 'unknown'
-        message_parts << "— #{title}" if title
-
-        suggestion_parts = ["Run `bundle update #{name}`"]
-        suggestion_parts << solution.sub(/\Aupgrade to /, '(target: ').concat(')') if solution
-        suggestion_parts << url if url
-
-        add(
-          category: 'deps',
-          severity: cve_severity(criticality),
-          location: 'Gemfile.lock',
-          message: message_parts.join(' '),
-          suggestion: suggestion_parts.join(' · ')
-        )
-      end
-
-      # `--parseable` for stable cross-version output; falls back to the
-      # human-readable form so older Bundler still works.
-      def check_outdated_gems
-        output = `bundle outdated --strict --parseable 2>/dev/null`
-        output = `bundle outdated --strict 2>/dev/null` if output.empty?
-
-        output.lines.each do |line|
-          match = line.match(/(\S+)\s+\(newest\s+(\S+),\s+installed\s+(\S+)/) ||
-                  line.match(/^\s*\*\s+(\S+)\s+\(newest\s+(\S+),\s+installed\s+(\S+)/)
+        output.each_line do |line|
+          match = line.match(/(\S+)\s+\(newest\s+([^,\s)]+),\s+installed\s+([^,\s)]+)/)
           next unless match
 
-          name, newest, installed = match[1], match[2], match[3]
+          name, newest, installed = match.captures
           add(category: 'deps', severity: 'info', location: 'Gemfile',
               message: "#{name} is outdated (installed #{installed}, latest #{newest})",
-              suggestion: "Run `bundle update #{name}` to upgrade")
+              suggestion: "Run `bundle update #{name}` to address it")
         end
       end
 

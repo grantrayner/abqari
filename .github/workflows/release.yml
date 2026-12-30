@@ -75,21 +75,6 @@ jobs:
                                    libheif-plugin-libde265 \
                                    libheif-plugin-dav1d
 
-      - name: Install Pagefind (for site audit step)
-        # `curl | bash` executes whatever the host serves, so this step
-        # is confined to a job that holds no credential and cannot mint
-        # one — `id-token: write` is granted only to `publish`.
-        #
-        # It used to run in the same job as the RubyGems API key, where a
-        # compromised or DNS-hijacked pagefind.app could have read the
-        # key from the environment and published a malicious release.
-        # Both halves of that are now closed: the job split, and trusted
-        # publishing leaving no long-lived key to steal. The worst this
-        # step can do is fail the gate.
-        run: |
-          curl -LSf https://pagefind.app/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
       - name: Set up Ruby
         uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         with:
@@ -114,7 +99,7 @@ jobs:
           fi
 
           # Validate the shape before any later step consumes it.
-          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if [[ ! "$tag" =~ ^v[0-9]+[.][0-9]+[.][0-9]+$ ]]; then
             echo "Refusing to release: '$tag' is not a vMAJOR.MINOR.PATCH tag" >&2
             exit 1
           fi
@@ -163,6 +148,9 @@ jobs:
       # (e.g. a [skip ci] merge) ship to RubyGems.
       - name: Run full test suite
         run: bundle exec bin/test
+
+      - name: Prepare search if enabled
+        run: bash lib/abqari/templates/site_skeleton/.github/scripts/pagefind
 
       - name: Run site audit (strict)
         env:

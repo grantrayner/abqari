@@ -78,12 +78,7 @@ module Abqari
     def initialize
       @env = (ENV['ABQARI_ENV'] || 'development').to_sym
       @loader = SiteLoader.new(self)
-      raw     = @loader.load_config
-      SiteConfig.validate!(raw, env: @env)
-      # Fold static defaults under the user's config so call sites can
-      # do `config['indexable']` instead of `config.fetch(..., true)`.
-      # Dynamic defaults (minify, env-based) stay in their callers.
-      @config = SiteConfig.with_defaults(raw)
+      reload_config!
       @pages           = []
       @generated_pages = []
       # Contribute phase is open until Renderer#generate_all closes it.
@@ -104,6 +99,16 @@ module Abqari
       PluginLoader.load_from(site_root)
       # Taken after loading so it covers what the plugins required.
       @ruby_snapshot = PluginLoader.snapshot(site_root)
+    end
+
+    def reload_config!
+      raw = @loader.load_config
+      SiteConfig.validate!(raw, env: @env)
+      # Fold static defaults under the user's config so call sites can
+      # do `config['indexable']` instead of `config.fetch(..., true)`.
+      # Dynamic defaults (minify, env-based) stay in their callers.
+      @config = SiteConfig.with_defaults(raw)
+      @memos&.clear
     end
 
     # Site Ruby (plugins/, and lib/ files they required) that changed on
@@ -133,7 +138,7 @@ module Abqari
     # to exercise the real CSP/minify/fingerprint paths, but it must not
     # broadcast the posts it's auditing — an audit is a dry run, not a
     # publish.
-    def build(incremental: false, side_effects: true)
+    def build(incremental: false, side_effects: false)
       @incremental = incremental
       prev_tz = ENV['TZ']
       apply_timezone!
@@ -167,10 +172,7 @@ module Abqari
       @artifacts.write_deploy_artifacts
       visualizations.write_data
       Search.new(self).run
-      if side_effects
-        Indieweb::Sender.new(self).send_all   # POST webmentions for new outbound links (opt-in)
-        Syndication::Dispatcher.new(self).run # POSSE: crosspost to Mastodon/Bluesky (opt-in)
-      end
+      send_notifications if side_effects
 
       # Build-complete sentinel (`Abqari::BUILD_OK_SENTINEL`). Written
       # ONLY on the success path — if any step above raises, this line
@@ -182,7 +184,7 @@ module Abqari
       # the source files under content/) is detectable.
       File.write(
         File.join(output_dir, Abqari::BUILD_OK_SENTINEL),
-        "version: #{Abqari::VERSION}\nbuilt_at: #{Time.now.utc.iso8601}\n"
+        "version: #{Abqari::VERSION}\nenvironment: #{env}\nbuilt_at: #{Time.now.utc.iso8601}\n"
       )
 
       Log.info "Built #{all_pages.size} page(s) in #{env}#{incremental ? ' (incremental)' : ''} → _site/"
@@ -190,6 +192,47 @@ module Abqari
       Hooks.run(:after_build, self) if defined?(@incremental)
       ENV['TZ'] = prev_tz
     end
+
+    # Send from a production checkout only after its deploy has succeeded.
+    def notify_published!
+      previous = ENV['TZ']
+      apply_timezone!
+      marker = File.join(output_dir, BUILD_OK_SENTINEL)
+      unless env == :production && File.file?(marker) && File.read(marker).lines.map(&:chomp).include?('environment: production')
+        raise UserError, 'Build and publish the production site before sending notifications.'
+      end
+      built_at = File.mtime(marker)
+      config_path = File.join(site_root, 'config', 'site.yml')
+      if !File.file?(config_path) || File.mtime(config_path) > built_at
+        raise UserError, 'The settings changed. Build and publish again before sending.'
+      end
+
+      reset_state_for_rebuild!
+      @pages = @loader.load_pages
+      if posts.any? { |post| post.draft? || post.future? || File.mtime(post.source_path) > built_at || !File.file?(post.output_path) }
+        raise UserError, 'The posts differ from the finished website. Build and publish again before sending.'
+      end
+      send_notifications
+    ensure
+      ENV['TZ'] = previous
+    end
+
+    def send_notifications
+      return unless env == :production
+      if ENV['CI'] && ENV['ABQARI_STATE_DIR'].to_s.empty?
+        raise UserError, 'Set ABQARI_STATE_DIR to a persistent folder or send from your usual computer.'
+      end
+
+      state = ENV.fetch('ABQARI_STATE_DIR', File.join(site_root, 'vendor'))
+      FileUtils.mkdir_p(state)
+      File.open(File.join(state, '.abqari-notify.lock'), 'a') do |lock|
+        raise UserError, 'Another notification run is in progress.' unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        Indieweb::Sender.new(self).send_all
+        Syndication::Dispatcher.new(self).run
+      end
+    end
+    private :send_notifications
 
     def incremental?
       @incremental == true
@@ -203,12 +246,15 @@ module Abqari
     # in particular) join their collection — a memoised
     # `collection(name)` result from before this add is now stale.
     # The pagination / related generators call `site.collection`
-    # mid-`generate_all`, so invalidating at every add keeps the memo
-    # honest without requiring careful generator-ordering.
+    # mid-generation. After finalisation only non-members can be added,
+    # so the collection indexes and rankings remain valid.
     def add_generated_page(page)
       assert_collection_open!(page)
 
       @generated_pages << page
+      return if collections_final?
+
+      @memos.delete_if { |key, _| key.is_a?(Array) && key.first == :terms }
       @memos.delete(:collection_cache)
       @memos.delete(:collection_url_index_cache)
       @memos.delete(:posts) if page.respond_to?(:post?) && page.post?
@@ -479,9 +525,7 @@ module Abqari
 
     # url → index hash for `collection(name)`. Built once on first
     # access per collection and cached. Lets `next_in_collection` and
-    # `related` answer "which slot is this page in?" in O(1) instead
-    # of O(N) — and since both are called once per show-view render,
-    # the total cost across a build is O(pages) instead of O(pages²).
+    # `related` find the source slot without scanning every page.
     def collection_url_index(name)
       canonical = resolve_collection_name(name)
       cache = memo(:collection_url_index_cache) { {} }
@@ -518,34 +562,52 @@ module Abqari
       cfg = collection_config(page.collection).dig('show', 'related') || {}
       return [] if cfg['enabled'] == false
 
-      effective_match_by = Array(match_by || cfg.fetch('match_by', 'tags'))
-
-      # Use the url-index lookup to skip the source page in O(1); the
-      # earlier `.reject { |p| p.url == page.url }` did an O(N) scan
-      # per page rendered, which the related-list call sites repeat
-      # across the whole collection.
-      idx_map    = collection_url_index(page.collection)
-      pages_in   = collection(page.collection)
-      source_idx = idx_map[page.url]
-      candidates = source_idx ? pages_in.reject.with_index { |_, i| i == source_idx } : pages_in
-
-      # Earlier fields in match_by weight more — count them with a
-      # multiplier so "matches series first, then country" comes out
-      # as expected even when both share with the source.
-      scored = candidates.map do |candidate|
-        score = effective_match_by.each_with_index.sum do |field, idx|
-          weight = effective_match_by.size - idx
-          shared_term_count(page.frontmatter[field], candidate.frontmatter[field]) * weight
-        end
-        [score, candidate]
-      end
-
-      sorted = scored.select { |score, _| score.positive? }
-                     .sort_by { |score, candidate| [-score, -(candidate.respond_to?(:date) && candidate.date ? candidate.date.to_i : 0)] }
-                     .map(&:last)
-
-      limit ? sorted.first(limit) : sorted
+      fields = Array(match_by || cfg.fetch('match_by', 'tags')).dup
+      # The overflow generator and the layout ask for the same ranking.
+      ranked = if collections_final?
+                 memo([:related, page, fields]) { rank_related(page, fields) }
+               else
+                 rank_related(page, fields)
+               end
+      limit ? ranked.first(limit) : ranked.dup
     end
+
+    def rank_related(page, fields)
+      pages = collection(page.collection)
+      scores = Hash.new(0)
+      fields.each_with_index do |field, position|
+        terms = Array(page.frontmatter[field]).map(&:to_s).uniq
+        next if terms.empty?
+
+        index = memo([:terms, page.collection, field]) do
+          by_term = {}
+          pages.each_with_index do |candidate, i|
+            next if page.collection == 'workshops' && past_workshop?(candidate)
+
+            Array(candidate.frontmatter[field]).map(&:to_s).uniq.each do |term|
+              (by_term[term] ||= []) << i
+            end
+          end
+          by_term
+        end
+        weight = fields.length - position
+        terms.each do |term|
+          index[term]&.each { |i| scores[i] += weight }
+        end
+      end
+      scores.delete(collection_url_index(page.collection)[page.url])
+      scores.keys.sort_by do |i|
+        item = pages[i]
+        date = item.respond_to?(:date) && item.date
+        [-scores[i], date ? -date.to_i : 0, i]
+      end.map { |i| pages[i] }
+    end
+
+    def past_workshop?(page)
+      value = page.frontmatter['date_to'] || page.frontmatter['date_from']
+      value && (value.respond_to?(:to_date) ? value.to_date : Time.parse(value.to_s).to_date) < Date.today
+    end
+    private :rank_related, :past_workshop?
 
     # The "next" page in a dated collection's chronological order. "Next"
     # means strictly newer — the post that came after this one in time.

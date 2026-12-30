@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Share articles after they go live.** Production builds no longer send
+  social posts or outbound webmentions automatically. After publication,
+  run `bundle exec abqari notify --published` in the folder you built from.
+  Keep the sent records on one computer or in a persistent `ABQARI_STATE_DIR`.
+- **Check the site before publishing.** The starter guide now explains drafts,
+  website addresses, imports, passwords and hosting. Existing sites need to
+  update their own deployment workflows and copy the search installer.
+- **Related articles are faster to find.** Each build groups articles by
+  shared terms and reuses the results for listings and individual pages.
+
 - **Site header checks no longer use a deprecated Node 20 action.** The shared
   `render-static` action now saves evidence with SHA-pinned `upload-artifact`
   v7.0.2, which runs on Node 24 and keeps the existing zipped reports.
@@ -25,6 +35,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   covers the audit tooling and Render action dependencies, with daily security
   scans and protected patch merging. The Render action tests run for every pull
   request so their required check cannot be skipped by a path filter.
+
+### Fixed
+
+- **Preview reflects edits and removals.** Changing a post refreshes its
+  listings, deleting a page removes the old file and site settings reload.
+- **Imported articles can share an old address without breaking the build.**
+  The first keeps the redirect and the report flags the second for review.
+- **Related workshop counts agree with the full list.** Both exclude events
+  that have ended.
+- **Reports are easier to read.** Checks flag the starter address, distinguish
+  profile links from automatic downloads and group duplicate package alerts.
+  Checks within the same minute get separate reports.
+
+### Security
+
+- **Only public Ghost and Substack articles are imported.** Earlier imports
+  may include restricted articles. Review existing files before publishing.
+  The audit flags recognised restrictions on pages in the finished site.
+- **Failed checks stop deployment.** The supplied workflows check a completed
+  build before upload or requesting a Render build. Search downloads are
+  verified and skipped when search is off.
+- **Dependency checks report scanner failures.** Updated the development
+  versions of Nokogiri and SimpleCov. Sites using the optional import tools
+  should check their own lockfiles.
 
 ## [1.3.4] — 2026-12-03
 

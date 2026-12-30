@@ -11,12 +11,25 @@ people get stuck on most often) and a
 
 ---
 
+## Before you go live
+
+1. In `config/site.yml`, replace the example address under `environments → production → url` with your website address. Leave the local preview address alone.
+2. Check for unfinished posts. Change `published: true` to `published: false` for drafts. Keep private writing outside public repositories.
+3. Run `bin/fetch-fonts`, then `bin/audit --strict`. The second command builds the website and checks it. Open the report it names. Fix errors before uploading anything.
+4. Publish only the contents of `_site/`. Open the live site and check an article, an image and a link. If you use social sharing, [send notifications](../README.md#sending-after-publication) after this check.
+
+### Updating an existing site's automation
+
+Updating the gem leaves your website files alone. Compare your files with the [current workflows](../lib/abqari/templates/site_skeleton/.github/workflows) and [search installer](../lib/abqari/templates/site_skeleton/.github/scripts/pagefind). Keep your own settings. Copy the installer into `.github/scripts/pagefind` along with any workflow that uses it. Search is optional and the installer checks its download before use.
+
+For Cloudflare or GitHub Pages, run `bundle exec bin/audit --strict` once after fetching fonts. Remove any separate build step and any `continue-on-error` on the audit. Check `test -s _site/.abqari-build-ok` before uploading the same folder. A failed check must stop the upload. The Render workflow checks the site before requesting a separate build on Render. It does not run the engine's test suite.
+
 ## Pick a host
 
 | You want… | Use |
 |---|---|
 | The simplest possible setup, zero workflow files needed | **Render (dashboard auto-deploy)** |
-| CI gates (audit, tests) blocking deploys, plus Render | **Render (Actions-driven)** |
+| Stop Render deployment when a build or site check fails | **Render (Actions-driven)** |
 | Best CDN performance + unmetered bandwidth | **Cloudflare Pages** |
 | Free hosting on GitHub itself, no external account | **GitHub Pages** |
 
@@ -44,7 +57,7 @@ directly, rebuilds on every push to `main`.
    | Name | Anything memorable — appears in the Render URL (`<name>.onrender.com`) |
    | Branch | `main` |
    | Root Directory | _Leave blank_ |
-   | Build Command | `bundle install && bundle exec bin/fetch-fonts && bundle exec bin/build` |
+   | Build Command | `bundle install && bundle exec bin/fetch-fonts && bundle exec bin/audit --strict` |
    | Publish Directory | `_site` |
 
    Render's native runtime already ships libvips, so there's no
@@ -59,9 +72,7 @@ directly, rebuilds on every push to `main`.
    | `ABQARI_ENV` | `production` |
 
 6. Click **Create Static Site**.
-7. Wait for the first build. It takes ~3-5 minutes (libvips install
-   is the slow part; subsequent builds are ~30-60 seconds thanks
-   to Render's build cache).
+7. Wait for the first build to finish.
 8. When the build finishes you'll see a green **Live** status and a
    URL like `https://abqari-xyz.onrender.com`. Open it — your site
    is up.
@@ -102,7 +113,7 @@ the site ships without its fonts. Pick one:
   Re-run and re-commit after changing `fonts:`.
 
 The GitHub Actions workflows the scaffold ships run `bin/fetch-fonts`
-before `bin/build`. Sites scaffolded from an older abqari don't have
+before `bin/audit --strict`. Sites scaffolded from an older abqari don't have
 that step and need to add it to their own copies of
 `.github/workflows/deploy-*.yml`. If you commit `vendor/fonts/`, you can
 drop it.
@@ -159,9 +170,7 @@ That's it. Pushing to `main` triggers a rebuild and redeploy.
 
 ## Render — Actions-driven (CI-gated)
 
-Use this if you want CI gates (the audit, the test suite) to block
-deploys, or if you're already standardised on GitHub Actions for
-everything else.
+Choose this option when you want GitHub to check the website before asking Render to publish. Build errors and audit errors stop the request. Warnings are listed for review.
 
 ### One-time setup
 
@@ -190,8 +199,7 @@ Then in GitHub, repo **Settings** → **Secrets and variables** →
    |---|---|
    | `ENABLE_RENDER` | `true` |
 
-5. Push to `main`. The `Deploy → Render` workflow runs, builds
-   locally as a smoke test, then pings the Render hook. Render
+5. Push to `main`. The `Deploy → Render` workflow builds and checks the website, then requests deployment. Render
    queues its own build immediately.
 
 ### Verifying

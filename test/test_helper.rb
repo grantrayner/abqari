@@ -172,7 +172,9 @@ ENV['ABQARI_ENV'] ||= 'production'
 # pin, a rebuild triggered mid-suite (sentinel missing) could target
 # another test's tmpdir, which may already be torn down (the source of
 # the historical order-dependent flake).
-CANONICAL_OUTPUT_DIR = File.join(Dir.tmpdir, 'abqari-test-site')
+# A second test process must never reuse the first process's build marker
+# or remove its output during teardown. Each run owns one fixture directory.
+CANONICAL_OUTPUT_DIR = Dir.mktmpdir('abqari-test-site-')
 ENV['ABQARI_OUTPUT_DIR'] = CANONICAL_OUTPUT_DIR
 ENV['ABQARI_ALLOW_EXTERNAL_OUTPUT'] = 'true'
 

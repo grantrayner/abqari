@@ -20,11 +20,23 @@ class SkeletonWorkflowsTest < Minitest::Test
     WORKFLOWS.each do |path|
       runs  = steps(path).map { |step| step['run'].to_s }
       fetch = runs.index { |run| run.include?('bin/fetch-fonts') }
-      build = runs.index { |run| run.include?('bin/build') }
+      build = runs.index { |run| run.include?('bin/audit --strict') }
 
-      refute_nil build, "#{File.basename(path)} should run bin/build"
+      refute_nil build, "#{File.basename(path)} should build with a strict audit"
       refute_nil fetch, "#{File.basename(path)} never runs bin/fetch-fonts"
       assert_operator fetch, :<, build, "#{File.basename(path)} fetches fonts after building"
+    end
+  end
+
+  def test_deploys_only_upload_a_single_completed_build
+    WORKFLOWS.each do |path|
+      commands = steps(path).select { |step| step['run'] }
+      assert_equal 1, commands.count { |step| step['run'].match?(%r{bin/(build|audit)}) }
+      audit = commands.find { |step| step['run'].include?('bin/audit --strict') }
+      refute_nil audit
+      refute audit['continue-on-error']
+      assert_includes audit['run'], '.abqari-build-ok'
+      refute_includes File.read(path), 'install.sh | bash'
     end
   end
 

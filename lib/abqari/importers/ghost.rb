@@ -45,7 +45,8 @@ module Abqari
         post_tag_join = (data['posts_tags'] || []).group_by { |j| j['post_id'] }
 
         (data['posts'] || []).each do |post|
-          next unless publishable?(post)
+          next unless post['status'] == 'published'
+          next skip_restricted unless post['visibility'] == 'public'
 
           tag_ids = (post_tag_join[post['id']] || []).map { |j| j['tag_id'] }
           tags    = tag_ids.map { |id| tag_lookup[id] }.compact
@@ -59,8 +60,7 @@ module Abqari
             description:       post['custom_excerpt'] || post['meta_description'],
             feature_image_url: post['feature_image'],
             source_url:        nil, # Ghost export omits the canonical site URL
-            source_slug:       post['slug'],
-            extra_frontmatter: ghost_extras(post)
+            source_slug:       post['slug']
           )
         end
       end
@@ -74,20 +74,6 @@ module Abqari
         # ship `data: {...}` directly. Handle both.
         wrapped = parsed['db'].is_a?(Array) ? parsed.dig('db', 0, 'data') : nil
         wrapped || parsed['data'] || parsed
-      end
-
-      def publishable?(post)
-        post['status'].to_s == 'published' || post['status'].nil?
-      end
-
-      def ghost_extras(post)
-        extras = {}
-        # Visibility (`public` / `members` / `paid`) is content-policy
-        # metadata that may matter to the operator post-import.
-        if post['visibility'] && post['visibility'] != 'public'
-          extras['visibility'] = post['visibility']
-        end
-        extras
       end
 
       def parse_date(value)

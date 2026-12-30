@@ -18,7 +18,6 @@ All four pieces are off by default. Opt in once in `config/site.yml`:
 indieweb:
   enabled: true
   domain: example.com
-  webmention_io_token: "..."          # required for webmention receive
   bridgy_fed: true                    # adds Bridgy Fed link tags
   send_webmentions: true              # opt in to outbound notifications
   send_window_days: 30
@@ -66,14 +65,13 @@ Setup:
 
 1. Sign in to [webmention.io](https://webmention.io) with
    IndieAuth (RelMeAuth via your About page's `rel="me"` links).
-2. Copy your API token from your webmention.io account page.
+2. Save your webmention.io token privately as `ABQARI_WEBMENTION_IO_TOKEN` on the build computer.
 3. Add to `config/site.yml`:
 
    ```yaml
    indieweb:
      enabled: true
      domain: example.com
-     webmention_io_token: "your-token"
    ```
 
 4. Build. The first poll fetches every mention webmention.io has
@@ -84,7 +82,7 @@ query string), so it doesn't leak into upstream proxy/access logs.
 
 ## 3. Webmention send (opt-in)
 
-Off by default. When `send_webmentions: true`, every build POSTs
+Off by default. When `send_webmentions: true`, run `bundle exec abqari notify --published` after the site goes live. This sends
 webmention notifications to external URLs that recent posts link
 to. Endpoint discovery follows the spec:
 
@@ -97,7 +95,7 @@ within `send_window_days` (default 30) are candidates — historical
 posts have already received their initial round.
 
 Retry policy: `'sent'` entries are skipped; `'no-endpoint'` and
-`'failed'` entries get retried on the next build — a single bad
+`'failed'` entries get retried on the next send — a single bad
 build doesn't permanently exclude a (source, target) pair.
 
 ## 4. Bridgy Fed link tags (opt-in)

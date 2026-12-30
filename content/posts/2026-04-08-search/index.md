@@ -31,7 +31,7 @@ Pagefind is a single Rust binary, distributed separately from Abqari:
 
 ```bash
 brew install pagefind                                    # macOS / Homebrew
-curl -LSf https://pagefind.app/install.sh | bash         # general
+npm install --global pagefind@1.6.0
 cargo install pagefind                                   # Rust toolchain
 npm install -g pagefind                                  # npm
 ```

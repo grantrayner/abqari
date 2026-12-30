@@ -6,14 +6,14 @@
 # (A) Render's own GitHub integration (simplest — no workflow needed):
 #     In the Render dashboard, create a Static Site, connect this repo,
 #     set build command
-#     `bundle install && bundle exec bin/fetch-fonts && bundle exec bin/build`,
+#     `bundle install && bundle exec bin/fetch-fonts && bundle exec bin/audit --strict`,
 #     publish directory `_site`, environment variable
 #     `ABQARI_ENV=production`. Render polls GitHub and rebuilds on push.
 #     (`bin/fetch-fonts` because vendor/fonts/ is git-ignored.)
 #
 # (B) GitHub Actions → Render deploy hook (this workflow). Use when:
-#     - You want CI gates (audit, tests) to block deploys.
-#     - You want builds in your own runners, not Render's.
+#     - You want build and audit errors to block the deploy hook.
+#     - Render builds its own copy after these checks pass.
 #     - You're already standardised on Actions for everything else.
 #
 # To enable Option B:
@@ -74,13 +74,15 @@ jobs:
           ABQARI_ENV: production
         run: bundle exec bin/fetch-fonts
 
-      - name: Build site (CI verification)
-        # Build locally as a smoke test so Render's build won't run
-        # against code that fails at our own gates. Doesn't ship the
-        # artifact — Render builds its own copy after the hook fires.
+      - name: Prepare search if enabled
+        run: bash .github/scripts/pagefind
+
+      - name: Build once and check the finished site
         env:
           ABQARI_ENV: production
-        run: bundle exec bin/build
+        run: |
+          bundle exec bin/audit --strict
+          test -s _site/.abqari-build-ok
 
       - name: Trigger Render deploy
         env:

@@ -11,6 +11,7 @@ source 'https://rubygems.org'
 <%= gemfile_line %>
 
 group :development do
+  gem 'bundler-audit', '~> 0.9', require: false  # Check dependencies with bin/audit
   gem 'listen', '~> 3.8'    # FS events for the dev-server watcher (optional)
 
   # Uncomment to import content from Substack / Ghost / Jekyll with

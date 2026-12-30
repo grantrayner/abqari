@@ -78,6 +78,19 @@ class SyndicationDispatcherTest < Minitest::Test
     YAML.safe_load_file(log_path, permitted_classes: Abqari::YAML_PERMITTED_CLASSES) || {}
   end
 
+  def test_new_checkout_can_reuse_the_persistent_sent_log
+    previous = ENV['ABQARI_STATE_DIR']
+    ENV['ABQARI_STATE_DIR'] = File.join(@site_root, 'state')
+    add_post(slug: 'article')
+    network = FakeNetwork.new(name: 'mastodon')
+    dispatcher_with([network]).run
+    @site.site_root = File.join(@site_root, 'second-checkout')
+    dispatcher_with([network]).run
+    assert_equal 1, network.calls.length
+  ensure
+    ENV['ABQARI_STATE_DIR'] = previous
+  end
+
   def test_disabled_when_syndication_enabled_false
     @site.config['syndication']['enabled'] = false
     add_post(slug: 'a')

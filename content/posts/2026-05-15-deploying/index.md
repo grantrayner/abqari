@@ -68,35 +68,13 @@ Three deploy workflows ship in the site skeleton, one per host:
 - `.github/workflows/deploy-github-pages.yml`
 - `.github/workflows/deploy-render.yml`
 
-Each builds with Ruby + Bundler caching, installs libvips + Pagefind,
-runs the audit (uploaded as an artifact), and deploys on push to
-`main`.
+Turn on the workflow for your host. It fetches fonts and installs a verified copy of Pagefind if search is enabled. It builds and checks the site with `bin/audit --strict`. Errors stop publication.
 
-### Cloudflare Pages — one-time setup
+- **Cloudflare Pages** — create a Direct Upload project. Set `ENABLE_CLOUDFLARE` to `true` and `CLOUDFLARE_PROJECT_NAME` to its name in GitHub Actions variables. Store `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as secrets.
+- **GitHub Pages** — select GitHub Actions as the Pages source and set `ENABLE_GITHUB_PAGES` to `true`. Use a custom domain or a `<user>.github.io` site. Abqari needs the root address of the website.
+- **Render** — connect your repository in Render and publish `_site`. To check on GitHub before Render builds, turn off automatic deployment in Render, store `RENDER_DEPLOY_HOOK_URL` as a GitHub secret and set `ENABLE_RENDER` to `true`.
 
-1. Create a Pages project (use **Direct Upload**, not Git
-   integration — the workflow handles deploys).
-2. Generate an API token with the **Cloudflare Pages: Edit** scope.
-3. In GitHub *Settings → Secrets and variables → Actions*, add:
-   - `CLOUDFLARE_API_TOKEN`
-   - `CLOUDFLARE_ACCOUNT_ID`
-4. Edit `your-project-name` in the workflow file to match your
-   project.
-
-Push to `main` and the site deploys.
-
-### GitHub Pages — one-time setup
-
-1. *Settings → Pages*: set source to "GitHub Actions".
-2. Enable the `deploy-github-pages.yml` workflow.
-
-Push to `main` and the site deploys to `<user>.github.io/<repo>/`.
-
-### Render — one-time setup
-
-Connect the GitHub repo in Render. The shipped workflow isn't
-needed — Render runs `bundle exec bin/build` and serves `_site/`
-directly.
+Follow the [hosting guide](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md) for setup and security headers. If you already have a site, compare your workflows with the latest templates. Updating the gem leaves existing workflows unchanged.
 
 ## Other hosts
 
@@ -104,7 +82,7 @@ directly.
 | --- | --- |
 | **Cloudflare Pages** | Use the shipped workflow (free tier + unmetered bandwidth) |
 | **Netlify** | Replace the deploy step with [`nwtgck/actions-netlify`](https://github.com/nwtgck/actions-netlify) |
-| **Render** | Connect the GitHub repo — no Action needed; build `bundle exec bin/build`, publish `_site` |
+| **Render** | Connect the GitHub repo — no Action needed; build `bundle install && bin/fetch-fonts && bin/audit --strict`, publish `_site` |
 | **GitHub Pages** | Use the shipped `deploy-github-pages.yml` |
 | **S3 + CloudFront** | `aws s3 sync _site s3://your-bucket/ --delete` after build |
 | **Anywhere static** | Upload `_site/` via FTP/rsync/SCP/whatever |

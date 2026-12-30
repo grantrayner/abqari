@@ -29,5 +29,6 @@ group :development do
   # Bundler's frozen mode regardless of which Ruby minor we're on.
   gem 'ostruct', '~> 0.6'
   gem 'rexml', '~> 3.3'
-  gem 'simplecov', '~> 1.0', require: false  # line coverage; opt-in via COVERAGE=1
+  # SimpleCov 1.4 requires Ruby 3.4. Keep coverage working on the Ruby 3.3 CI job.
+  gem 'simplecov', '~> 1.3.3', require: false  # line coverage; opt-in via COVERAGE=1
 end

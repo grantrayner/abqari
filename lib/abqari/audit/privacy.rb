@@ -4,14 +4,7 @@ require 'set'
 
 module Abqari
   class Audit
-    # Privacy rule. Surfaces every cross-origin resource referenced from
-    # rendered HTML (`src`/`href` to a host other than the site's own).
-    # Info-severity because external loads are a deliberate choice, not
-    # always a bug — but each one is a third-party tracking vector worth
-    # auditing.
-    #
-    # No-ops when `config.url` isn't set (we can't tell what "external"
-    # means without knowing what's internal).
+    # A link to a profile or another page does not by itself load a resource.
     class Privacy < Rule
       def run
         site_host = host_for(@site.config['url'])
@@ -23,7 +16,13 @@ module Abqari
           url  = page_url(file)
           html = File.read(file, encoding: 'UTF-8')
 
-          html.scan(%r{(?:src|href)="(https?://[^"]+)"}).each do |(external_url)|
+          Html.document(html).css('[src], link[href], object[data], video[poster]').each do |node|
+            if node.name == 'link'
+              next if (node['rel'].to_s.downcase.split & %w[stylesheet icon preload modulepreload prefetch manifest]).empty?
+            end
+            external_url = node['src'] || node['href'] || node['data'] || node['poster']
+            next unless external_url&.match?(%r{\A(?:https?:)?//}i)
+
             ext_host = host_for(external_url)
             next if ext_host.nil? || ext_host == site_host
 

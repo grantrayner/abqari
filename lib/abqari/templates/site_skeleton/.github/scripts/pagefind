@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# GitHub's x64 Ubuntu runners. Only sites with search need this download.
+set -euo pipefail
+enabled=$(ABQARI_ENV=production bundle exec ruby -rabqari -e 'puts Abqari::Site.new.config["search"] == true')
+[[ "$enabled" == true ]] || exit 0
+
+directory=$(mktemp -d)
+cd "$directory"
+curl -fsSL https://registry.npmjs.org/@pagefind/linux-x64/-/linux-x64-1.6.0.tgz -o pagefind.tgz
+expected=148fd94a099d6a3dcb137c92186cc193ea3c7eb97888d83ed58dd0956b2d1c2a
+ruby -rdigest -e 'abort "Pagefind download failed verification" unless Digest::SHA256.file("pagefind.tgz").hexdigest == ARGV.first' "$expected"
+tar -xzf pagefind.tgz package/bin/pagefind_extended
+install -m 755 package/bin/pagefind_extended pagefind
+echo "$directory" >> "$GITHUB_PATH"

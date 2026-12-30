@@ -32,9 +32,9 @@ module Abqari
   #     indieweb:
   #       enabled: true                       # master switch (default false)
   #       domain: example.com                  # required when enabled
-  #       webmention_io_token: "..."           # optional — needed for receive
+  #       # For replies, set ABQARI_WEBMENTION_IO_TOKEN privately.
   #       bridgy_fed: true                     # adds Bridgy Fed link tags
-  #       send_webmentions: true               # POST to targets on build
+  #       send_webmentions: true               # send after publication
   #       send_window_days: 30                 # only send for posts published
   #                                            #   within the last N days
   #
@@ -304,7 +304,7 @@ module Abqari
       end
 
       def log_path
-        File.join(@site.site_root, 'vendor', 'webmentions', 'sent.yml')
+        File.join(ENV.fetch('ABQARI_STATE_DIR', File.join(@site.site_root, 'vendor')), 'webmentions', 'sent.yml')
       end
 
       def send_window_days
@@ -352,6 +352,7 @@ module Abqari
 
             if post_notification(endpoint, source_url, target)
               log['sent'][key] = { 'status' => 'sent', 'at' => Time.now.utc.iso8601 }
+              save_log(log) # Keep completed sends if a later request fails.
               sent_count += 1
               Log.info "Webmention sent: #{source_url} → #{target}"
             else
@@ -410,7 +411,7 @@ module Abqari
 
       # Extract distinct off-site http(s) URLs from a post's body.
       # Reads `post.content` (the markdown rendered to HTML — sending
-      # runs after render in `Site#build`, so this is populated).
+      # reads the article when notifications are requested).
       # Author-controlled markdown source means `[text](url)` and
       # bare URLs are the only shapes we need to handle; the bare-URL
       # regex below catches both forms once Commonmarker has emitted

@@ -165,6 +165,7 @@ Then, before committing:
 
 - [ ] Version picked deliberately against the table in §1.
 - [ ] `CHANGELOG.md` section dated; `[Unreleased]` reset; compare links updated.
+- [ ] If the supported minor line changes, update the table in `SECURITY.md`.
 - [ ] `version.rb`, `Gemfile.lock`, `README.md` all moved.
 - [ ] `docs/` checked for the affected subsystem.
 - [ ] Working tree clean — `git diff --name-only` empty after staging.

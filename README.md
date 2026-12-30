@@ -4,12 +4,22 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/grantrayner/abqari/actions/workflows/ci.yml/badge.svg)](https://github.com/grantrayner/abqari/actions/workflows/ci.yml)
 
-A small, opinionated static site generator written in Ruby.
+Write your pages in plain text. Abqari turns them into a website you can preview on your computer and publish on a static host. Visitors need only a browser.
 
-Distributed as a Ruby gem: your site stays minimal (content, config,
-optional overrides), while the engine — layouts, themes, helpers, asset
-pipeline — lives in the dependency. Forking the engine is also
-supported for users who want to own all the code.
+**Start here** — [Create your first site](#quickstart) · [Write a post](#step-5--edit-the-four-files-that-matter) · [Publish it](#step-6--build-for-production) · [Move an existing blog](#importing-content)
+
+If you already have Ruby 3.3 or newer, enter these commands one at a time in your terminal.
+
+```bash
+gem install abqari
+abqari new my-site
+cd my-site
+bin/serve
+```
+
+Open <http://localhost:4000> and edit `content/index.md`. This preview is on your computer. Press Ctrl+C to stop it. Before publishing, [set your website address and run the checks](#step-6--build-for-production).
+
+> **Using the published gem?** The changes under [Unreleased](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md#unreleased) apply to the source here. In older releases, imports can include private articles and production builds can send notifications automatically. Check your version with `bundle exec abqari version` before following those instructions.
 
 > **Status:** v1.3.4 — see
 > [CHANGELOG.md](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md).
@@ -282,6 +292,7 @@ below it is the post itself.) A freshly scaffolded post looks like:
 ```markdown
 ---
 title: My new post title
+published: true
 date: 2026-08-02
 description:
 tags: []
@@ -289,6 +300,8 @@ tags: []
 
 Your post starts here. Plain Markdown.
 ```
+
+**New posts are ready to publish immediately.** While writing, change `published: true` to `published: false`. You'll still see the post in preview. Change it back when you're ready. Anyone who can read your project files can still read drafts, so keep private writing out of public projects.
 
 Fill in `description:` (one sentence — it shows up in listings,
 search results, and social shares), add tags like
@@ -303,18 +316,16 @@ its frontmatter — the scaffolded `content/about.md` shows the shape.
 
 ### Step 6 — Build for production
 
-When you're ready to put the site online:
+1. Stop the preview with Ctrl+C. Check your name and site title in `config/site.yml`. Near the bottom, under `production`, replace `https://www.example.com` with your website address, including `https://`. Leave the local preview address alone. Search engines and reading apps use the production address.
+2. Remove the sample post and replace the example text on Home and About. Check which drafts are ready for readers.
+3. Run `bin/fetch-fonts` if your theme uses downloaded fonts. Run `bin/audit --strict`. This creates the finished site in `_site/` and prints the name of a report you can open in a text editor. Fix errors and review warnings. If the command fails, do not upload that folder.
+4. Publish **only the contents of `_site/`**. Open the live homepage and an article. Check the address, links, images and appearance on a phone. For Render, [set the security headers separately](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md#headers-render-ignores-_headers).
 
-```bash
-bin/build
-```
-
-This writes the finished HTML to a folder called `_site/`. Upload
-the contents of `_site/` to any static host:
+`bin/build` also creates `_site/` when you only want to build. The checks above already include that step.
 
 - **Cloudflare Pages / Netlify / Vercel**: point the host at your
   site's git repository, set the build command to
-  `bundle install && bin/build` (the host's build machine needs the
+  `bundle install && bin/fetch-fonts && bin/audit --strict` (the host's build machine needs the
   gems installed first), and the output directory to `_site`. Push to
   the repo and the host takes care of the rest.
 - **GitHub Pages**: same shape, with a workflow file in
@@ -592,7 +603,7 @@ internals. For most sites, Path A is cleaner.
 
 ### Commands
 
-A freshly scaffolded site (`abqari new`) ships eight `bin/` scripts —
+A newly created site (`abqari new`) ships eight `bin/` scripts —
 `build`, `serve`, `audit`, `new`, `import`, `fetch-fonts`,
 `fetch-folio`, and `index`. The rest in the table below (`deploy`,
 `upgrade`, `test`) are thin one-line wrappers around the engine; add
@@ -644,19 +655,28 @@ for `ABQARI_DEBUG`) — `on`, `TRUE` and `y` are not recognised and read
 as unset. This is deliberate: a build flag that half-matches is worse
 than one that plainly doesn't.
 
-**Secrets** (POSSE syndication + webmentions) can come from the
-environment instead of committed `config/site.yml` — set these in your
-CI's secret store:
+### Keeping passwords and tokens private
 
-| Variable | Replaces |
+A token works like a password. Leave it out of `config/site.yml` and any files you share. Save the following names and values in your host's secret settings or your computer's environment. Remove any existing password or token entries from the configuration first, since those entries take priority. If you published a secret, revoke it and create a replacement.
+
+| Name | When you need it |
 | --- | --- |
-| `ABQARI_MASTODON_TOKEN` | `syndication.mastodon.access_token` |
-| `ABQARI_BLUESKY_APP_PASSWORD` | `syndication.bluesky.app_password` |
-| `ABQARI_WEBMENTION_IO_TOKEN` | `indieweb.webmention_io_token` |
+| `ABQARI_MASTODON_TOKEN` | Sharing posts on Mastodon |
+| `ABQARI_BLUESKY_APP_PASSWORD` | Sharing posts on Bluesky |
+| `ABQARI_WEBMENTION_IO_TOKEN` | Receiving replies from webmention.io |
+| `ABQARI_STATE_DIR` | Optional private folder for records of sent messages. Required on automated senders. |
 
-> Syndication and webmention sending only fire in `ABQARI_ENV=production`
-> — a dev build (`bin/serve`) never posts to Mastodon/Bluesky, even
-> with `syndication.enabled: true`.
+### Sending after publication
+
+Skip this step unless you turned on social sharing or outgoing webmentions. Building, checking and previewing a site send no announcements. Once the website is live, run this from the same project folder where you made the production build.
+
+```bash
+bundle exec abqari notify --published
+```
+
+This sends real messages for eligible recent articles. Use one computer, and keep the records in `vendor/syndication/sent.yml` and `vendor/webmentions/sent.yml` between runs. Losing those files can repeat announcements. If moving to a new computer, copy the records privately first. The command checks for a completed build. You must confirm the site is live yourself.
+
+For automation, run this only after deployment succeeds. Set `ABQARI_STATE_DIR` to a persistent, private folder dedicated to this site. Copy any existing `syndication` and `webmentions` folders there before the first run. A temporary runner's local files disappear after the job.
 
 ## Generator
 
@@ -684,30 +704,31 @@ If you skip `bin/new`, the example content stays. Useful for poking around — b
 
 ## Importing content
 
-If you're moving from another platform, `bin/import` pulls content from a platform export into your site's `content/<collection>/` tree. Each imported post lands as a regular Abqari bundle — same layout, same frontmatter conventions, same image pipeline — so the imported posts are indistinguishable from posts you'd write fresh.
+**Optional, for moving an existing blog.** Abqari only reads an export when you run `bin/import`. It doesn't connect to your account. It creates editable local articles. They can become public the next time you publish your site.
 
-**One-time prerequisite.** Importing needs the `reverse_markdown` gem, which Abqari doesn't install by default — it pulls in nokogiri, and a site that never imports shouldn't carry it. Uncomment the line in your `Gemfile` and `bundle install`, or:
+**Before you start**, keep the export and any private articles outside your public project. Work on a private copy, back up the original and try `--dry-run` first. Older versions, including 1.3.4, can copy members-only and paid articles into public pages. If you use one of those versions, import only an export that you have checked contains exclusively public material.
+
+If you imported previously, review posts marked `visibility: members`, `visibility: paid` or `audience: only_paid`. Remove private text and attachments from the public project. Check the published pages, feeds, search results and repository history as well. Updating Abqari cannot withdraw material already shared.
+
+
+For Ghost and Substack, add the optional converter in your site folder with `bundle add reverse_markdown --group development`. If you already have it, run `bundle update nokogiri` and check your site's dependencies.
+
+Choose the command that matches your export. Replace the sample path with your file's location.
 
 ```bash
-gem install reverse_markdown
+bin/import substack ~/Downloads/substack-export.zip --dry-run
+bin/import ghost ~/Downloads/export.json --dry-run
+bin/import jekyll ~/old-site/ --dry-run
 ```
 
-`bin/import` tells you this if it's missing, so there's nothing to remember up front.
-
-```bash
-bin/import substack ~/Downloads/substack-export.zip
-bin/import ghost    ~/Downloads/export.json
-bin/import jekyll   ~/old-site/
-```
-
-After each run, the script writes `_import_report.md` (gitignored) summarising what was imported, skipped, and warned about. Open it in your editor before committing — imports rarely need post-edit tweaks, but the report tells you exactly where to look if they do.
+Read the summary in the terminal. When you're ready, repeat your command without `--dry-run`. Open `_import_report.md` to see what was copied or skipped. Review the articles and images before sharing them. An import never sets up a paywall.
 
 ### Supported platforms
 
 | Platform | Source format | Notes |
 |---|---|---|
-| `substack` | `.zip` (or unzipped directory) | Reads `posts.csv` + `posts/<id>.html`. Filters drafts and podcasts; paid-only posts come through with `audience: only_paid` in the frontmatter. Strips subscription widgets, share buttons, polls, and other platform chrome before HTML→Markdown conversion. |
-| `ghost` | `export.json` | Reads the standard Ghost 5.x / 6.x JSON export. Filters drafts; members-only and paid posts come through with `visibility:` set in the frontmatter. Resolves tags via the export's `posts_tags` join table. Strips Ghost-specific bookmark, callout, and product cards. |
+| `substack` | ZIP file or extracted folder | Imports published articles marked for everyone. Skips podcasts, threads and restricted or unclear audiences. |
+| `ghost` | `export.json` | Imports published public articles and their tags. Skips restricted or unclear audiences. |
 | `jekyll` | Site source directory | Reads `_posts/YYYY-MM-DD-slug.md`. Pure-markdown bodies pass through verbatim; `.html` posts run through HTML→Markdown. Merges `categories:` into `tags:`. Copies colocated assets from `assets/posts/<slug>/` (or `assets/<slug>/`) alongside the new bundle. Warns when Liquid template tags (`{% include %}`, `{% post_url %}`) need manual conversion to ERB. |
 
 ### Options
@@ -718,7 +739,7 @@ All flags are common across platforms.
 | --- | --- |
 | `--into COLLECTION` | Destination collection (default: `posts`). Use `--into notes` to import into `content/notes/`, `--into archive` into `content/archive/`, etc. |
 | `--keep-remote` | Leave image URLs as remote references instead of downloading. Faster, but source-platform CDN URLs expire over time — recommended only for testing or dry-runs. |
-| `--flat` | Write flat-file posts (`content/<col>/<slug>.md`) instead of the default bundle layout (`content/<col>/<slug>/index.md`). |
+| `--flat` | Only for a collection with `bundle: false`. Otherwise the files become standalone pages and miss the collection listings. Write flat-file posts (`content/<col>/<slug>.md`) instead of the default bundle layout (`content/<col>/<slug>/index.md`). |
 | `--dry-run` | Process the source but write nothing to disk. The report is also skipped — use this to preview the run. |
 | `--force` | Overwrite existing files. Default is to skip files that already exist on disk, so re-running an import is safe. |
 | `--canonical` | Write a `canonical_url:` frontmatter key pointing back at the source URL. For sites mirroring content rather than migrating off the source — search engines treat the source as the canonical version. |
@@ -756,6 +777,7 @@ If you've made local edits to imported posts and want to pull in only newly-publ
 ### Migration tips
 
 - **Dry-run first.** `--dry-run` shows what the import would produce without writing anything. Useful for sanity-checking platform-specific quirks (paid posts, drafts, slug collisions) before you commit.
+- **Read the report.** If two posts shared an old address, the first keeps it. The second gets a new address. Check the warning and choose where the old link should take readers. Run `bin/audit --strict` before publishing.
 - **Commit the import as one change.** Once you've spot-checked the output, commit the new bundle directories together — the next build will optimise the downloaded images and the diff stays clean.
 - **Read `_import_report.md`.** The report is the single source of truth for "what changed in this import." Glance through it for warnings before you delete it.
 - **Consider `--canonical` for mirroring.** If you're keeping the source site live alongside Abqari (cross-posting from Substack, for example), pass `--canonical` so the imported posts carry `canonical_url:` pointing back. Search engines treat the source as the canonical version.
@@ -1497,7 +1519,7 @@ search: true
 
 ```bash
 brew install pagefind                                    # macOS
-curl -LSf https://pagefind.app/install.sh | bash         # general
+npm install --global pagefind@1.6.0
 cargo install pagefind                                   # via Rust
 ```
 
@@ -1638,7 +1660,7 @@ bin/fetch-fonts
 
 Abqari downloads the woff2 files to `vendor/fonts/`, generates a `fonts.css` with rewritten URLs, and serves everything from `/assets/fonts/` at build time. The stylesheet is fingerprinted like any other asset (`/assets/fonts/fonts.<hash>.css`), so changing `fonts:` and re-running `bin/fetch-fonts` busts the immutable cache. The head partial links it whenever `fonts:` is configured and the fetch has run.
 
-`vendor/fonts/` is git-ignored, so every deploy has to fetch the fonts too, or the site ships in fallback fonts with a green build. The shipped GitHub Actions workflows run `bin/fetch-fonts` before `bin/build`; on a host that builds from its own command (Render), add it there. Or commit `vendor/fonts/` instead. See [deploying.md → Fonts](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md#fonts).
+`vendor/fonts/` is git-ignored, so every deploy has to fetch the fonts too, or the site ships in fallback fonts with a green build. The shipped GitHub Actions workflows run `bin/fetch-fonts` before `bin/audit --strict`; on a host that builds from its own command (Render), add it there. Or commit `vendor/fonts/` instead. See [deploying.md → Fonts](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md#fonts).
 
 If you override the head partial, link the stylesheet with `<%= asset_path('fonts/fonts.css') %>`. An unhashed copy still ships at `/assets/fonts/fonts.css`, but `_headers` caches it for a year, so returning visitors won't see font changes.
 
@@ -1928,13 +1950,15 @@ whose articles live in a `news` collection prerenders nothing until it
 does. The generated CSP pins the rules block by hash, so changing any
 of these changes the CSP; on a host that ignores `_headers`, re-copy it.
 
-Run `bin/audit` after building — it checks every page for missing
+Run `bin/audit --strict` before publishing — it checks every page for missing
 descriptions, broken links, missing alt text, and other SEO and
 accessibility problems before you deploy.
 
 ## Deploying
 
 Abqari produces a plain `_site/` directory of static files — deploy it anywhere that serves static HTML.
+
+For an existing site, [update the deployment files separately](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md#updating-an-existing-sites-automation).
 
 Three GitHub Actions workflows ship in `.github/workflows/`, one per first-class host. Each is **gated by an `ENABLE_*` repository variable** so they're inert until you opt in. You can enable one, any combination, or none.
 
@@ -1963,14 +1987,11 @@ Gate variables live in **Settings → Secrets and variables → Actions → Vari
 If you just want a site live quickly, the simplest path is Render's dashboard. No GitHub secrets, no workflow files:
 
 1. Sign in at [dashboard.render.com](https://dashboard.render.com), click **New +** → **Static Site**, connect your repo.
-2. Build command: `sudo apt-get update && sudo apt-get install -y libvips42 libheif1 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d && bundle install && bundle exec bin/build`
-   (It looks long, but it's just three steps: install the image
-   library on Render's build machine, install the Ruby gems, build
-   the site. Copy it verbatim.)
+2. Use `bundle install && bundle exec bin/fetch-fonts && bundle exec bin/audit --strict` as the build command. This installs the tools, fetches fonts and checks the finished site.
 3. Publish directory: `_site`. Environment variable: `ABQARI_ENV=production`.
 4. Click **Create Static Site**. Wait ~3-5 minutes for the first build.
 
-The site is live at `<name>.onrender.com`. Add a custom domain via **Settings → Custom Domains** — Render gives you a CNAME target to add at your registrar.
+Follow the [Render header instructions](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md#headers-render-ignores-_headers) to turn on the generated browser protections. The site is live at `<name>.onrender.com`. Add a custom domain via **Settings → Custom Domains** — Render gives you a CNAME target to add at your registrar.
 
 For everything else (Cloudflare Pages, GitHub Pages, Actions-gated Render, DNS, troubleshooting), see [`docs/deploying.md`](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md).
 
@@ -1982,7 +2003,7 @@ For everything else (Cloudflare Pages, GitHub Pages, Actions-gated Render, DNS, 
 | **S3 + CloudFront** | `aws s3 sync _site s3://your-bucket/ --delete` after build |
 | **Anywhere static** | Upload `_site/` via FTP/rsync/SCP/whatever |
 
-The audit report is uploaded as a GitHub Actions artifact on every run, so you can review accessibility/SEO/dependency findings even when the site deploys successfully.
+The Cloudflare and GitHub Pages workflows save a copy of the audit report in GitHub Actions. The Render workflow checks the site before requesting a separate build on Render. All three stop on build or audit errors.
 
 ## Visualizations
 
@@ -2093,13 +2114,12 @@ Off by default. When `indieweb.enabled: true`, the build adds:
 - **Microformats2 markup** (`h-entry`, `h-card`, `u-url`, `dt-published`, `e-content`, `p-category`, `p-name`, `p-summary`, `h-feed`) baked into the post, post-list, and about layouts. Invisible class attributes — no visual change. Lets other IndieWeb sites and federated tools parse your content cleanly.
 - **Webmention discovery** — `<link rel="webmention">` in `<head>` points incoming notifications at [webmention.io](https://webmention.io) on your behalf. Your site stays static; webmention.io catches replies/likes/reposts from other people's sites.
 - **Webmention rendering** — a "Replies & mentions" section below each post, pulled from webmention.io's cached JF2 feed at build time. Conversational mentions (in-reply-to, mention-of) get the full author + body card; likes / reposts / bookmarks render facepile-style (avatar grid). No JavaScript, no comment backend, no moderation queue — spam is structurally rare because replies have to be published on real websites first.
-- **Webmention send** — opt-in. When `send_webmentions: true`, the build POSTs notifications to external URLs your posts link to so the authors of those posts see you've cited them. Tracked in `vendor/webmentions/sent.yml` so re-builds don't double-send. Only runs against posts published within the last `send_window_days` (default 30).
-- **Bridgy Fed link tags** — opt-in. When `bridgy_fed: true`, the head emits `rel="me"` and `rel="alternate" type="application/activity+json"` tags pointing at [Bridgy Fed](https://fed.brid.gy), which speaks ActivityPub on your behalf. Mastodon users can then search `@<your-domain>` and follow the site directly.
+- **Webmention send** — let other writers know you linked to their articles. Turn on `send_webmentions` and follow [Sending after publication](#sending-after-publication). The default window is 30 days.
 
 ### Setup
 
 1. Visit [webmention.io](https://webmention.io) and sign in with your domain. The login flow uses `rel="me"` verification — make sure `social:` in `config/site.yml` carries at least one social profile that links back to your domain.
-2. Copy the API token from your webmention.io account page.
+2. Save the API token as `ABQARI_WEBMENTION_IO_TOKEN` in the [secret settings](#keeping-passwords-and-tokens-private) where you build.
 3. (Optional) Visit [fed.brid.gy](https://fed.brid.gy) and complete its setup (same `rel="me"` pattern).
 4. Add to `config/site.yml`:
 
@@ -2107,25 +2127,24 @@ Off by default. When `indieweb.enabled: true`, the build adds:
 indieweb:
   enabled: true
   domain: example.com               # bare host, no scheme
-  webmention_io_token: "..."        # from webmention.io account page
   bridgy_fed: false                 # true once Bridgy Fed setup complete
   send_webmentions: false           # POST to sites your posts link to
   send_window_days: 30
 ```
 
-### How it works at build time
+### How it works
 
 | Step | What happens |
 |---|---|
-| 1. Fetch | `Indieweb::Fetcher` pulls `https://webmention.io/api/mentions.jf2?domain=…&token=…` with an ETag header. 304 responses reuse the cached `vendor/webmentions/mentions.json`. |
+| 1. Fetch | `Indieweb::Fetcher` pulls mentions from webmention.io using a private authorization header and an ETag. 304 responses reuse the cached `vendor/webmentions/mentions.json`. |
 | 2. Index | Mentions are grouped by target URL (path-normalised so `/posts/foo` and `/posts/foo/` collapse to one key). |
 | 3. Render | Each post layout calls `site.webmentions_for(page.url)`; the `_webmentions` partial renders the matching mentions in a `<section class="webmentions">` below the body. |
-| 4. Send | After render, `Indieweb::Sender` walks posts published within `send_window_days`, extracts outbound external URLs, discovers each target's webmention endpoint (HEAD `Link:` header → GET `<link rel="webmention">`), POSTs a notification, and logs the result. |
+| 4. Send | When you run `notify --published`, `Indieweb::Sender` walks posts published within `send_window_days`, extracts outbound external URLs, discovers each target's webmention endpoint (HEAD `Link:` header → GET `<link rel="webmention">`), POSTs a notification, and logs the result. |
 
 ### Per-post overrides
 
 - Set `webmentions: false` in a post's frontmatter to suppress the `_webmentions` partial for that post.
-- The send-window means historical posts aren't replayed on every CI run — they were already notified in earlier builds.
+- The time window limits how far back Abqari looks. Keep the sent records to avoid repeating recent notifications.
 
 ### Honest limits
 
@@ -2135,7 +2154,7 @@ indieweb:
 
 ## POSSE — Publish on Own Site, Syndicate Elsewhere
 
-Off by default. When `syndication.enabled: true`, the build POSTs a short summary + canonical URL of each new post to the configured networks (Mastodon, Bluesky). The originating posts on those networks point back at your canonical URL on your site.
+Off by default. When `syndication.enabled: true`, [the notification command](#sending-after-publication) sends a short summary and the website address of each new post to the configured networks (Mastodon, Bluesky). The originating posts on those networks point back at your canonical URL on your site.
 
 ```yaml
 # config/site.yml
@@ -2145,27 +2164,25 @@ syndication:
   mastodon:
     enabled: true
     instance: https://mastodon.social
-    access_token: "..."             # write:statuses scope
     visibility: public              # public | unlisted | private
   bluesky:
     enabled: true
     handle: yourname.bsky.social
-    app_password: "..."             # NOT your account password
 ```
 
 ### Setup
 
-- **Mastodon.** In your instance UI: Preferences → Development → New Application. Scope: `write:statuses`. Copy the access token.
-- **Bluesky.** In the Bluesky app: Settings → App Passwords → Add. Use the generated app password (never your account password).
+- **Mastodon.** In your instance UI: Preferences → Development → New Application. Scope: `write:statuses`. Save the access token as `ABQARI_MASTODON_TOKEN` on the sending computer.
+- **Bluesky.** In the Bluesky app: Settings → App Passwords → Add. Save the generated app password as `ABQARI_BLUESKY_APP_PASSWORD` on the sending computer. Keep it out of project files.
 
-### How it works at build time
+### How it works
 
 | Step | What happens |
 |---|---|
 | 1. Filter | `Syndication::Dispatcher` walks posts published within `window_days` (default 14). |
 | 2. Format | `Syndication::Formatter.snippet_for(post, url, limit:)` builds `<title> — <description> <url>` and truncates the description to fit each network's character cap (Mastodon 500, Bluesky 300). |
 | 3. POST | Each configured network adapter (`Networks::Mastodon`, `Networks::Bluesky`) authenticates and posts. The resulting URL on that network is returned. |
-| 4. Log | Every successful syndication is recorded in `vendor/syndication/sent.yml` keyed by `<network>|<canonical_url>`. Re-builds skip any post already marked `status: sent`. Failures are logged but retried on the next build — a transient API outage shouldn't permanently skip a post. |
+| 4. Log | Every successful syndication is recorded in `vendor/syndication/sent.yml` keyed by `<network>|<canonical_url>`. Later sends skip any post already marked `status: sent`. Failures are logged but retried on the next notification run — a transient API outage shouldn't permanently skip a post. |
 
 ### Per-post overrides
 
@@ -2176,7 +2193,7 @@ syndication:
 
 When **both** IndieWeb and POSSE are enabled, the flow is:
 
-1. You publish a post; the build syndicates to Mastodon + Bluesky.
+1. You publish a post and run `bundle exec abqari notify --published` to share it.
 2. A reader replies on Mastodon.
 3. Bridgy Fed translates the AP reply into a webmention sent to webmention.io.
 4. Next build, webmention.io's API returns it.
@@ -2357,41 +2374,29 @@ bin/audit
 
 ```
 Built 9 page(s) in production → _site/
-Audit complete: audit/2026-05-07-1928.md (0 error, 1 warn, 3 info)
+Audit complete: audit/2026-05-07-192800-123456.md (0 error, 1 warn, 3 info)
 ```
 
-Rebuilds the site, walks the output, and writes a markdown report to `audit/<YYYY-MM-DD-HHMM>.md` covering:
+Rebuilds the site, walks the output, and writes a markdown report to `audit/<date-and-time>.md` covering:
 
 | Category | Checks |
 | --- | --- |
 | **Links** | Broken internal links and asset references |
 | **SEO** | Advisory title (>60) and description (>160) length; warnings for missing descriptions and duplicate titles |
 | **Accessibility** | Images without `alt`, multiple `<h1>` per page |
-| **Privacy** | External resource loads (URLs not on the site host) |
+| **Privacy** | Resources a browser may request from other sites, such as images and scripts. Ordinary links are excluded. |
+| **Performance** | Heavy pages and oversized images, including responsive image choices |
 | **Dependencies** | Outdated gems via `bundle outdated`, CVEs via `bundle-audit` (if installed) |
 | **Content** | Posts without descriptions, single-use tags, `series_position` problems that break prev/next silently (non-Integer, duplicate, or missing) |
-| **Security** | Inline code the built `_headers` CSP would block: `style="…"` attributes, `<style>` blocks, `on…=` handlers, and inline scripts whose hash isn't in `script-src`. Errors, because the page breaks on any host that enforces the policy |
+| **Security** | Restricted articles found in public output and inline code the built `_headers` CSP would block: `style="…"` attributes, `<style>` blocks, `on…=` handlers, and inline scripts whose hash isn't in `script-src`. Errors, because the page breaks on any host that enforces the policy |
 
-The report opens with a summary table, a **Suggested fixes** code block listing every `bundle update <gem>` command needed to clear the dependency findings, and then groups findings by category with severity (`error`, `warn`, `info`) and a suggestion where applicable. Reports accumulate in `audit/` — useful to commit so you have a diffable history of site quality over time.
+The report opens with a summary table, a **Suggested fixes** code block listing every `bundle update <gem>` command needed to clear the dependency findings, and then groups findings by category with severity (`error`, `warn`, `info`) and a suggestion where applicable. Reports stay in `audit/` on your computer. New sites keep them out of Git so the details stay private.
 
 ### Dependency security check
 
-For CVE scanning, install `bundler-audit` once:
+New sites include `bundler-audit` to check installed packages for known security problems. On older sites, run `bundle add bundler-audit --group development` once. Then run `bin/audit --strict`. A failed security scan stops this command. Check your connection and try again. Multiple copies of the same advisory for different computers appear once.
 
-```bash
-gem install bundler-audit
-```
-
-When it's available, the audit runs `bundle-audit check --update` (which refreshes the `ruby-advisory-db` of ~1000 known advisories) and parses every finding into a structured report:
-
-- **Severity** — Critical/High → `error`, Medium → `warn`, Low → `info` — driven by the CVE's own criticality
-- **Identifier** — GHSA or CVE number, with a link to the advisory
-- **Vulnerable version** — what's currently in your `Gemfile.lock`
-- **Title** — the human-readable advisory description
-- **Upgrade path** — the version constraint that resolves the issue (e.g., `~> 5.2.4.4, >= 6.0.3.3`)
-- **Suggested command** — `bundle update <gem>` you can copy/paste
-
-Plus, every outdated (non-security) gem is listed via `bundle outdated --strict`, with installed-vs-latest versions and the `bundle update` command per gem.
+Read the report before making changes. A security error needs attention before publication. An available update alone doesn't mean a package is unsafe. After updating a package, run the checks again.
 
 Without `bundle-audit` installed, the audit still runs — the dependencies section just notes the CVE check was skipped.
 
@@ -2407,7 +2412,7 @@ What `bin/audit` does that Dependabot doesn't:
 
 - **Same report covers links, SEO, accessibility, privacy, content, and the CSP.** Dependabot only watches dependencies.
 - **Uses the same `ruby-advisory-db`** Dependabot's Ruby ecosystem coverage uses, just at a single point in time.
-- **Outputs to git-trackable markdown.** A diffable `audit/` history of every check you've run.
+- **Saves a local report.** Compare the dated files in `audit/` to see what changed.
 
 Use both: Dependabot (or similar) for continuous monitoring and PR creation; `bin/audit` for a single comprehensive snapshot you can review before deploys.
 
@@ -2506,7 +2511,8 @@ Build-time and runtime perf are already tuned for typical sites (~50–200 pages
 - **Content-hashed asset caching.** Fingerprinted assets that already exist with a matching name (matching content) are skipped — no rehash, no recopy.
 - **Mtime-aware bundle/public/font copying.** Files only copy when the source is newer than the destination.
 - **Parallel page rendering.** For sites with 16+ pages, rendering runs on a thread pool sized to `Etc.nprocessors`. Below that threshold, sequential (thread-spawn overhead would dominate).
-- **Incremental mode.** `bin/serve`'s watcher rebuilds with `incremental: true` — `_site/` isn't wiped; all the mtime/hash checks above pay off. The tradeoff: because nothing is wiped, output for a **deleted or renamed** source file stays on disk, so the dev server keeps serving a page you've removed until you restart or run `bin/build`. Production builds are always full builds, so a deploy never carries a stale page.
+- **Preview updates.** Changing a post rebuilds the listings and removes pages you renamed or deleted. Saving `config/site.yml` reloads your settings. CSS-only edits can reuse the previous build. Restart `bin/serve` after changing Ruby plugins.
+- **Related articles.** Abqari groups posts by tag or other selected fields once per build, so it only compares posts that share a value.
 - **HTML minification.** Production builds strip whitespace between tags, remove comments, collapse runs of whitespace. `<pre>`, `<textarea>`, `<script>`, and `<style>` content is preserved. Disable with `minify: false` in `site.yml`.
 - **CSS/JS minification.** Production builds strip comments and collapse whitespace in stylesheets and scripts before fingerprinting. Conservative on purpose: quoted CSS strings, `calc()` spacing, and descendant selectors survive; JS files using template literals ship untouched. Same `minify:` switch as HTML.
 

@@ -224,10 +224,15 @@ Site#build
 │   └── SyntaxHighlighter::Stylesheet
 │
 ├── visualizations.write_data           (D3 data files)
-└── Search.new(site).run                (Pagefind index)
+├── Search.new(site).run                (Pagefind index)
+└── Write the completion marker          (version, environment and build time)
 ```
 
 ---
+
+Preview reloads configuration when `config/site.yml` changes. It rebuilds the full site when content changes because one article may affect navigation, archives, feeds and related pages. CSS-only edits can use incremental rendering. Related articles use a per-build index of terms and reuse rankings after collection membership is final.
+
+Normal builds and audits do not announce posts. After a successful deployment, `bundle exec abqari notify --published` checks the production build, reads the local posts and sends configured notifications. The sender takes a lock in the state folder and saves each successful send. Keep that folder between runs.
 
 ## 6. Safety primitives
 

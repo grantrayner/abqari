@@ -13,6 +13,7 @@ module Abqari
     #     silently (warn / info)
     class Content < Rule
       def run
+        check_publication
         flag_posts_without_description
         flag_single_use_tags
         check_frontmatter_whitelists
@@ -20,6 +21,24 @@ module Abqari
       end
 
       private
+
+      def check_publication
+        if @site.env == :production && %w[www.example.com example.com].include?(host_for(@site.config['url'].to_s))
+          add(category: 'content', severity: 'warn', location: 'config/site.yml',
+              message: 'The website still uses the example.com address',
+              suggestion: 'Under environments, then production, set url to your website address.')
+        end
+
+        @site.all_pages.each do |page|
+          next unless page.respond_to?(:frontmatter)
+          fm = page.frontmatter
+          next unless %w[members paid tiers private].include?(fm['visibility']) || fm['audience'] == 'only_paid'
+
+          add(category: 'security', severity: 'error', location: page.url,
+              message: 'This article is marked for a restricted audience but is in the public website.',
+              suggestion: 'Remove it from the public project. Only remove the audience restriction if everyone may read it.')
+        end
+      end
 
       def flag_posts_without_description
         @site.posts.each do |post|

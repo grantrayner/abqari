@@ -27,7 +27,7 @@ same code you'd use to build your own.
 - **Folio storefront integration** for sites that sell books — manual frontmatter and auto-fetched data coexist in the same collection.
 - **Content importers** — `bin/import substack | ghost | jekyll <source>` brings posts from another platform's export into your `content/` tree.
 - **IndieWeb-native** — microformats2, webmention send/receive via webmention.io, Bridgy Fed for ActivityPub following.
-- **POSSE syndication** to Mastodon and Bluesky on each build, with idempotent retry-on-failure tracking.
+- **POSSE syndication** to Mastodon and Bluesky after publication with `bundle exec abqari notify --published`.
 - **`bin/audit`** for links, SEO, a11y, privacy, and CVE checks in one markdown report.
 - **Static search via Pagefind**, JSON Feed, sitemap with image extension, JSON-LD Article schema, Open Graph + Twitter cards, per-environment robots.
 

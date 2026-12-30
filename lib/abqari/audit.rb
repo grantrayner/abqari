@@ -78,7 +78,7 @@ module Abqari
       # committed alongside the content they audit.
       audit_dir = File.join(@site.site_root, 'audit')
       FileUtils.mkdir_p(audit_dir)
-      filename = Time.now.strftime('%Y-%m-%d-%H%M.md')
+      filename = Time.now.strftime('%Y-%m-%d-%H%M%S-%6N.md')
       File.write(File.join(audit_dir, filename), build_report)
 
       counts = @findings.group_by { |f| f[:severity] }.transform_values(&:size)

@@ -7,7 +7,7 @@
 #
 # Requires pagefind on PATH. Install:
 #   macOS:   brew install pagefind
-#   General: curl -LSf https://pagefind.app/install.sh | bash
+#   General: npm install --global pagefind@1.6.0
 #   Cargo:   cargo install pagefind
 
 ENV['ABQARI_ENV']       ||= 'production'

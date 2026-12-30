@@ -11,8 +11,8 @@ require 'yaml'
 module Abqari
   # Syndication — Milestone B of the IndieWeb work.
   #
-  # POSSE = "Publish on your Own Site, Syndicate Elsewhere." On each
-  # build, for every post not yet syndicated, post a short summary +
+  # POSSE = "Publish on your Own Site, Syndicate Elsewhere." When asked
+  # after publication, send each new post as a short summary +
   # canonical URL to the configured destinations (Mastodon, Bluesky).
   # The originating posts on those networks point back at the site's
   # canonical version — search engines see your site as the source of
@@ -41,12 +41,12 @@ module Abqari
   #       mastodon:
   #         enabled: true
   #         instance: https://mastodon.social
-  #         access_token: "..."             # from your instance's app settings
+  #         # Set ABQARI_MASTODON_TOKEN privately.
   #         visibility: public              # public | unlisted | private
   #       bluesky:
   #         enabled: true
   #         handle: yourname.bsky.social    # the full handle, with .bsky.social
-  #         app_password: "..."             # app password, NOT account password
+  #         # Set ABQARI_BLUESKY_APP_PASSWORD privately.
   module Syndication
     USER_AGENT = "abqari-syndication/#{Abqari::VERSION}"
 
@@ -90,7 +90,7 @@ module Abqari
       end
 
       def log_path
-        File.join(@site.site_root, 'vendor', 'syndication', 'sent.yml')
+        File.join(ENV.fetch('ABQARI_STATE_DIR', File.join(@site.site_root, 'vendor')), 'syndication', 'sent.yml')
       end
 
       def window_days
@@ -146,6 +146,7 @@ module Abqari
                 'at' => Time.now.utc.iso8601,
                 'syndicated_url' => result
               }
+              save_log(log) # Keep completed sends if a later request fails.
               syndicated += 1
               Log.info "Syndicated to #{net.name}: #{url} → #{result}"
             else

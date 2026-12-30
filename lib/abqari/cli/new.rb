@@ -531,10 +531,10 @@ module Abqari
         puts '  bin/serve            # dev server on http://localhost:4000'
         puts ''
         puts 'Then:'
-        puts '  - Edit config/site.yml — set `url:`, social handles, etc.'
+        puts '  - In config/site.yml, replace https://www.example.com under production with your website address.'
         puts '  - Edit content/index.md — your home page.'
         puts '  - `bin/new post "Title"` to scaffold a new post.'
-        puts '  - `bin/build` for a production build.'
+        puts '  - `bin/audit --strict` to build and check the site before publishing.'
       end
     end
   end

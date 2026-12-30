@@ -46,13 +46,9 @@ class SubstackImporterTest < Minitest::Test
 
   def test_imports_published_posts
     report = run_importer
-    # Four "real" posts (101 / 102 / 103 / 106) — drafts and podcasts
-    # are filtered; paid posts come through with `audience:` set in
-    # frontmatter. 106 collides with 101's slug, so the de-dupe path
-    # kicks in to produce `first-post-2`.
-    assert_equal 4, report.count(:imported)
+    assert_equal 3, report.count(:imported)
     assert_equal 0, report.count(:failed)
-    assert_equal 4, imported_files.size
+    assert_equal 3, imported_files.size
   end
 
   def test_skips_drafts_and_podcasts
@@ -64,12 +60,16 @@ class SubstackImporterTest < Minitest::Test
     refute_includes titles, 'Podcast'
   end
 
-  def test_paid_audience_flagged_in_frontmatter
-    run_importer
-    paid = imported_files.find { |p| File.read(p).include?('Paid post') }
-    refute_nil paid, 'paid post should be imported'
-    body = File.read(paid)
-    assert_match(/audience:\s*only_paid/, body)
+  def test_paid_article_is_excluded_even_with_force
+    report = run_importer(force: true)
+    assert_equal 1, report.count(:skipped)
+    refute imported_files.any? { |path| path.include?('paid-post') }
+  end
+
+  def test_duplicate_address_is_assigned_only_once
+    report = run_importer
+    assert_equal 1, imported_files.count { |path| File.read(path).include?('[/p/first-post/]') }
+    assert_includes report.entries.last.warnings.join, '/p/first-post/'
   end
 
   def test_collision_appends_numeric_suffix
@@ -105,13 +105,13 @@ class SubstackImporterTest < Minitest::Test
   def test_force_overwrites
     run_importer
     second = run_importer(force: true)
-    assert_equal 4, second.count(:imported)
-    assert_equal 0, second.count(:skipped)
+    assert_equal 3, second.count(:imported)
+    assert_equal 1, second.count(:skipped)
   end
 
   def test_dry_run_writes_no_files
     report = run_importer(dry_run: true)
-    assert_equal 4, report.count(:imported)
+    assert_equal 3, report.count(:imported)
     assert_empty imported_files, 'dry-run should not write files'
   end
 
@@ -119,6 +119,6 @@ class SubstackImporterTest < Minitest::Test
     FileUtils.mkdir_p(File.join(@site_root, 'content', 'notes'))
     run_importer(collection: 'notes')
     notes = Dir.glob(File.join(@site_root, 'content', 'notes', '**', 'index.md'))
-    assert_equal 4, notes.size
+    assert_equal 3, notes.size
   end
 end

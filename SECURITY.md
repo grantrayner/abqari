@@ -27,8 +27,8 @@ latest released minor version; there are no long-term support branches.
 
 | Version | Supported |
 | --- | --- |
-| 1.1.x | Yes |
-| < 1.1 | No — never published to RubyGems |
+| 1.3.x | Yes |
+| Earlier versions | No |
 
 ## Trust model
 

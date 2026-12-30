@@ -65,6 +65,9 @@ module Abqari
           return false
         end
         source = rest.shift
+        if @options[:flat]
+          warn 'Flat files need bundle: false in the destination collection. Otherwise they appear as standalone pages.'
+        end
 
         opts = Base::Options.new(
           site_root:       @site_root,
@@ -89,7 +92,7 @@ module Abqari
         unless opts.dry_run
           puts "Report: ./_import_report.md"
         end
-        true
+        report.count(:failed).zero?
       rescue StandardError => e
         warn "Import failed: #{e.class}: #{e.message}"
         warn e.backtrace.first(8).join("\n") if ENV['ABQARI_DEBUG']

@@ -323,11 +323,30 @@ class RelatedTest < Minitest::Test
     assert_equal sliced.first, full.first if sliced.any? # same top match
   end
 
-  # The /<slug>/related/ index page is generated only when the related
-  # list is longer than `limit`. The fixture site doesn't trigger this
-  # at default limits, so we test the predicate via a lower-limit config.
   def test_related_index_page_generated_on_overflow
-    skip 'integration test requires custom build with low limit; covered by manual verification'
+    site = Abqari::Site.new
+    site.config['collections'] = { 'posts' => { 'show' => { 'related' => { 'limit' => 1 } } } }
+    pages = 3.times.map do |i|
+      OpenStruct.new(collection: 'posts', frontmatter: { 'tags' => ['same', 'same'] },
+                     url: "/posts/#{i}/", date: Time.at(i))
+    end
+    site.instance_variable_set(:@pages, pages)
+    site.finalise_collections!
+    site.renderer.send(:generate_related_pages)
+    assert_equal 3, site.generated_pages.size
+    assert_equal pages.reverse.first(2), site.generated_pages.first.related_items
+    assert_equal pages.reverse.first(2), site.related(pages.first)
+  end
+
+  def test_past_workshops_do_not_appear_on_related_pages
+    site = Abqari::Site.new
+    site.config['collections'] = { 'workshops' => { 'show' => { 'related' => { 'limit' => 1 } } } }
+    pages = [nil, Date.today, Date.today - 1].map.with_index do |date, i|
+      OpenStruct.new(collection: 'workshops', frontmatter: { 'tags' => ['art'], 'date_to' => date },
+                     url: "/workshops/#{i}/", title: i.to_s)
+    end
+    site.instance_variable_set(:@pages, pages)
+    assert_equal [pages[1]], site.related(pages.first)
   end
 
   # next_in_collection points to the strictly-newer post and returns

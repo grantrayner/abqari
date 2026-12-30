@@ -1,24 +1,17 @@
 ---
 title: POSSE — Mastodon + Bluesky syndication
 published: true
-description: Publish on Your Own Site, Syndicate Elsewhere. Each build crossposts new content to Mastodon and Bluesky; replies flow back as webmentions.
+description: Share published articles on Mastodon and Bluesky after your website goes live.
 tags: [posse, mastodon, bluesky, syndication, v0.4.0]
 cover: svg
 ---
 
-POSSE — "Publish on your Own Site, Syndicate Elsewhere" — turns
-the centralised social platforms into distribution channels for
-content that lives on your site. The canonical post on
-`example.com/guides/foo/` stays the source of truth; readers on
-Mastodon and Bluesky discover new work in their normal feed;
-replies on those platforms flow back to your site as webmentions
-and consolidate under the post.
-
-Abqari ships POSSE for Mastodon and Bluesky in v0.4.0.
+Publish the article on your website first. Then share a link and a short summary with readers on Mastodon or Bluesky. This is sometimes called POSSE, short for “Publish on your Own Site, Syndicate Elsewhere”.
 
 ## How it works
 
-Each `bin/build` runs the syndication dispatcher after rendering.
+After your production build is live, run `bundle exec abqari notify --published` from the same folder. Use one computer and keep the sent records there. A fresh checkout without those records can repeat recent messages. Older releases such as 1.3.4 send during production builds instead.
+
 For every post in `content/posts/` published within
 `window_days` (default 14):
 
@@ -31,7 +24,7 @@ For every post in `content/posts/` published within
 4. Record the result in `sent.yml` — atomically, so a SIGINT
    mid-write doesn't corrupt the log.
 
-Failures (`'failed'` entries) get retried on the next build; only
+Failures (`'failed'` entries) get retried the next time you send. Only
 `'sent'` entries are skipped. Transient API outages shouldn't
 permanently exclude a post from syndication.
 
@@ -50,13 +43,11 @@ syndication:
   mastodon:
     enabled: true
     instance: https://mastodon.social
-    access_token: "..."          # OAuth token, write:statuses scope
     visibility: public           # public | unlisted | private
 
   bluesky:
     enabled: true
     handle: yourname.bsky.social
-    app_password: "..."          # app password, NOT account password
 ```
 
 ### Mastodon token
@@ -67,7 +58,7 @@ In your instance's UI:
 2. Name: "Abqari syndication"
 3. Scopes: `write:statuses`
 4. Submit; copy "Your access token" (NOT client id / secret) and
-   paste into `mastodon.access_token`.
+   store it privately as `ABQARI_MASTODON_TOKEN` on the sending computer.
 
 ### Bluesky app password
 
@@ -75,8 +66,8 @@ In Bluesky:
 
 1. *Settings → App Passwords → Add App Password*
 2. Name: "Abqari syndication"
-3. Copy the generated password (shown once) and paste into
-   `bluesky.app_password`. DO NOT use your account password — app
+3. Copy the generated password (shown once) and save it privately as
+   `ABQARI_BLUESKY_APP_PASSWORD`. DO NOT use your account password — app
    passwords are scoped tokens that can be revoked separately.
 
 ## Per-post controls
@@ -118,8 +109,7 @@ POSSE works best when combined with [IndieWeb webmentions](/guides/indieweb/).
 The chain:
 
 1. You publish `/guides/foo/`.
-2. POSSE syndicates the post to Mastodon and Bluesky on the next
-   build.
+2. POSSE syndicates the post to Mastodon and Bluesky when you run the notification command.
 3. Someone replies to the Mastodon toot.
 4. [Bridgy Fed](https://fed.brid.gy/) converts the reply into a
    webmention POST to webmention.io.
@@ -134,7 +124,7 @@ gathering replies from every connected network into one place.
 The sent log is atomically written. POSSE state survives crashes
 without corruption — a SIGINT or CI timeout mid-write doesn't
 result in a half-empty `sent.yml` that re-syndicates every post
-on the next build.
+on the next send.
 
 The HTTP POSTs to Mastodon and Bluesky route through `HttpSafe`
 with a 2 MB response cap, 5 s open timeout, and 15 s read timeout.

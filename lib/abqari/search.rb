@@ -12,7 +12,7 @@ module Abqari
   #
   # Pagefind is a single Rust binary. Install it once:
   #   macOS:    brew install pagefind
-  #   General:  curl -LSf https://pagefind.app/install.sh | bash
+  #   General:  npm install --global pagefind@1.6.0
   #   Cargo:    cargo install pagefind
   #
   # Enable in config/site.yml:

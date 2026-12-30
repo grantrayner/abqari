@@ -64,21 +64,15 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Install Pagefind (optional — for static search)
+      - name: Prepare search if enabled
+        run: bash lib/abqari/templates/site_skeleton/.github/scripts/pagefind
+
+      - name: Build once and check the finished site
+        env:
+          ABQARI_ENV: production
         run: |
-          curl -LSf https://pagefind.app/install.sh | bash
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-
-      - name: Build site
-        env:
-          ABQARI_ENV: production
-        run: bundle exec bin/build
-
-      - name: Run audit
-        env:
-          ABQARI_ENV: production
-        run: bundle exec bin/audit
-        continue-on-error: true
+          bundle exec bin/audit --strict
+          test -s _site/.abqari-build-ok
 
       - name: Upload audit report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -1,45 +1,37 @@
 # <%= title %>
 
-Built with [Abqari](https://github.com/grantrayner/abqari) — a Ruby static
-site generator. The engine handles content pipelines, layouts, helpers,
-themes, and the build orchestrator; everything in this repo is YOUR
-site's content, configuration, and assets.
+[Abqari](https://github.com/grantrayner/abqari) turns the text and pictures in this folder into your website.
 
-## Quick start
+## Preview your site
 
-```bash
-bundle install
-bin/serve              # dev server on http://localhost:4000
-```
+Open a terminal in this folder. Run `bundle install` once, then `bin/serve`. Visit <http://localhost:4000> to see your private preview. Edit `content/index.md` and save. Press Ctrl+C in the terminal to stop the preview.
 
-When you're ready to ship:
+## Write a post
 
-```bash
-bin/build              # production build → _site/
-bin/audit              # link / SEO / a11y / privacy checks
-```
+Run `bin/new post "My first post"`. Open the file it names. The lines between the two `---` marks control the title, date and other settings. Write your article below the second mark.
 
-## Day-to-day
+New articles start with `published: true`. Change that to `published: false` while writing and back to `true` when ready. People who can read the project files can still read drafts. For a separate page, use `bin/new page "Contact"`.
 
-```bash
-bin/new post "Title"   # scaffold a new post bundle in content/posts/
-bin/new page "Title"   # scaffold a top-level page in content/
-```
+## Publish for the first time
 
-To enable another collection (photos, publications, workshops) after
-the fact: flip its `enabled:` flag in `config/site.yml` and create
-`content/<name>/index.md` — the comments in the config show the shape.
-(`abqari new --with <name>` does both for fresh sites.)
+1. In `config/site.yml`, set your name and website title. Near the bottom, replace `https://www.example.com` under `production` with your website address. Leave the preview address alone.
+2. Check for sample articles and remove any you do not want to publish.
+3. Run `bin/fetch-fonts` for downloaded fonts, then `bin/audit --strict`. This builds your site and prints the path to a report. Fix any errors before continuing.
+4. Follow the [hosting guide](https://github.com/grantrayner/abqari/blob/main/docs/deploying.md). Only upload the contents of `_site/`. Check the live site on a phone.
+
+Moving a blog from another service is optional. [Read the import guide first](https://github.com/grantrayner/abqari#importing-content). Keep exports, private articles and passwords outside public projects.
+
+If you enabled social sharing, wait until the site is live. [Send notifications](https://github.com/grantrayner/abqari#sending-after-publication) from one computer and keep its records.
 
 ## Where to edit
 
 | Path | What lives here |
 |---|---|
-| `config/site.yml` | Site identity, theme, collections, home modules, env overrides |
+| `config/site.yml` | Your name, website address, colours and homepage settings |
 | `content/` | Markdown — posts, pages, photos, publications, workshops |
 | `app/assets/css/site.css` | Your custom CSS (loads after the theme; never overwritten by upgrades) |
 | `data/` | YAML/JSON data files exposed to templates as `site.data['name']` |
-| `public/` | Static passthrough — favicons, robots overrides, etc. |
+| `public/` | Files copied directly to the public website |
 
 ## Upgrading the engine
 
@@ -47,8 +39,7 @@ Bundler reads the Gemfile each time it runs. To pull engine updates:
 
 ```bash
 bundle update abqari
-bin/build              # confirm the build still passes
-bin/audit              # confirm content audit still passes
+bin/audit --strict     # rebuild and check the site
 ```
 
 See the engine's [CHANGELOG](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md)

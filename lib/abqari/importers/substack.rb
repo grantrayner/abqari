@@ -61,6 +61,7 @@ module Abqari
 
           CSV.foreach(manifest_path, headers: true, encoding: 'UTF-8') do |row|
             next unless publishable?(row)
+            next skip_restricted unless row['audience'].to_s.strip.downcase == 'everyone'
 
             html_path = File.join(root, 'posts', "#{row['post_id']}.html")
             unless File.exist?(html_path)
@@ -80,8 +81,7 @@ module Abqari
               description:       row['subtitle'],
               feature_image_url: nil, # Substack inlines hero images in the body
               source_url:        row['post_url'],
-              source_slug:       row['slug'],
-              extra_frontmatter: substack_extras(row)
+              source_slug:       row['slug']
             )
           end
         end
@@ -92,21 +92,7 @@ module Abqari
       def publishable?(row)
         status   = row['status'].to_s.downcase
         type     = row['type'].to_s.downcase
-        audience = row['audience'].to_s.downcase
-        return false unless status.empty? || status == 'published'
-        # Skip podcast episodes and email-only thread posts — they
-        # don't have body HTML in the export shape we know about.
-        return false if %w[podcast thread].include?(type)
-        # Mark paid-only posts (we still import them, but flag in fm)
-        # via substack_extras; this method just decides import vs skip.
-        true
-      end
-
-      def substack_extras(row)
-        audience = row['audience'].to_s.downcase
-        extras = {}
-        extras['audience'] = audience if audience == 'only_paid'
-        extras
+        status == 'published' && !%w[podcast thread].include?(type)
       end
 
       def parse_date(value)

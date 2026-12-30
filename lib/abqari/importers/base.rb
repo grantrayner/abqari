@@ -60,6 +60,7 @@ module Abqari
         @logger = @opts.logger || ->(line) { puts line }
         @report = Support::Report.new(source: source, importer: self.class.short_name)
         @taken_slugs = Set.new
+        @redirect_owners = {}
       end
 
       # Class-level name used in the report header ("substack", "ghost",
@@ -89,6 +90,14 @@ module Abqari
 
       private
 
+      # Keep the title and slug out of reports too. A public repository
+      # might include the report even when the article itself is skipped.
+      def skip_restricted
+        reason = 'Skipped an article whose audience was restricted or unclear. Only public articles are imported.'
+        @report.add(slug: '-', title: 'Private or unknown audience', status: :skipped, reason: reason)
+        @logger.call(reason)
+      end
+
       def process(post)
         slug = resolve_slug(post)
         title = post.title.to_s.strip
@@ -96,6 +105,11 @@ module Abqari
 
         bundle_dir = bundle_dir_for(slug, post.date)
         index_path = index_path_for(bundle_dir, slug)
+
+        # Reserve the old address even on a repeat run where the first
+        # destination already exists. One incoming URL can have one owner.
+        redirects = post.source_slug ? Array(redirects_for(post.source_slug)) : []
+        redirects.each { |url| @redirect_owners[url] ||= slug }
 
         if File.exist?(index_path) && !@opts.force
           @report.add(slug: slug, title: title, status: :skipped,
@@ -138,10 +152,17 @@ module Abqari
         end
 
         frontmatter = build_frontmatter(post, feature_image: feature_image)
+        redirects.each do |url|
+          next if @redirect_owners[url] == slug
+
+          frontmatter.delete('redirect_from')
+          warnings << "#{url} already points to #{@redirect_owners[url]}. Check which article should keep this address."
+          @logger.call(warnings.last)
+        end
         content     = format_yaml(frontmatter) + "\n" + body_md
 
         unless @opts.dry_run
-          FileUtils.mkdir_p(bundle_dir) unless @opts.flat
+          FileUtils.mkdir_p(File.dirname(index_path))
           File.write(index_path, content)
         end
 

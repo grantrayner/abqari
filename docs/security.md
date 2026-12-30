@@ -9,6 +9,14 @@ first. The findings table at the bottom links to the relevant code.
 
 ---
 
+## Before you publish
+
+- Keep exports, private drafts and credentials outside public repositories. See [passwords and tokens](../README.md#keeping-passwords-and-tokens-private).
+- Check articles imported by earlier versions. Access labels from Ghost or Substack do not create a paywall on a static website. See [moving a blog](../README.md#importing-content).
+- Run `bin/audit --strict`. A skipped dependency scan means package safety is still unknown. Install the scanner as described in the [audit guide](../README.md#dependency-security-check).
+- Check the live site's browser protections after deployment. The audit reads the local header file. The host must serve those headers too.
+- Keep sent-message records private and backed up. Run [outgoing notifications](../README.md#sending-after-publication) only after the website is live.
+
 ## 1. Trust model
 
 Abqari is a **single-author** static site generator. Owner-controlled
@@ -287,10 +295,5 @@ Site-config keys with security implications:
 
 ## 5. Reporting a vulnerability
 
-If you find a security issue in Abqari, please **do not open a public
-issue**. Email the maintainer privately (see `config/site.yml`
-`security_contact:` in the engine fixture for the canonical address)
-or open a GitHub security advisory on the repository.
-
-Acknowledged within 7 days; fix targeted within 30 days for high-
-severity issues.
+Follow the [private reporting instructions](../SECURITY.md#reporting-a-vulnerability).
+Keep the details out of public issues.

@@ -145,13 +145,13 @@ run workshops.
   build-to-build with ETag.
 - **Webmention send** (opt-in) — POSTs notifications to external
   URLs your posts link to. Tracked in `vendor/webmentions/sent.yml`
-  so re-builds don't double-send.
+  so later sends can skip them. Keep this file on the sending computer.
 - **Bridgy Fed link tags** (opt-in) — `<link rel="me">` +
   `application/activity+json` advertisement so Mastodon users can
   search `@<your-domain>` and follow the site directly via
   ActivityPub. Bridgy Fed handles the federation hop on its
   infrastructure; the site stays static.
-- **POSSE auto-syndication** — on each build, post a short summary +
+- **Social sharing** — after publication, run `bundle exec abqari notify --published` to share a short summary and
   canonical URL of every new post to Mastodon and/or Bluesky. The
   originating post on your site stays the source of truth; replies
   on those networks come back as webmentions and consolidate under
