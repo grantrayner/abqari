@@ -27,7 +27,7 @@ latest released minor version; there are no long-term support branches.
 
 | Version | Supported |
 | --- | --- |
-| 1.3.x | Yes |
+| 1.4.x | Yes |
 | Earlier versions | No |
 
 ## Trust model

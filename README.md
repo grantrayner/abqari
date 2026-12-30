@@ -19,9 +19,11 @@ bin/serve
 
 Open <http://localhost:4000> and edit `content/index.md`. This preview is on your computer. Press Ctrl+C to stop it. Before publishing, [set your website address and run the checks](#step-6--build-for-production).
 
-> **Using the published gem?** The changes under [Unreleased](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md#unreleased) apply to the source here. In older releases, imports can include private articles and production builds can send notifications automatically. Check your version with `bundle exec abqari version` before following those instructions.
+> **Upgrading from 1.3.4 or earlier?** Run `bundle exec abqari version` in your site folder to check your version. If you imported posts from Ghost or Substack, review them for private articles before publishing. Updating Abqari won’t remove files you already imported.
+>
+> If you share posts on social networks or send webmentions, run `bundle exec abqari notify --published` after your site goes live. Building the site no longer sends these messages automatically.
 
-> **Status:** v1.3.4 — see
+> **Status:** v1.4.0 — see
 > [CHANGELOG.md](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md).
 > Distributed via RubyGems (`gem install abqari`) and as a Bundler
 > path/git source. The API follows [semver](https://semver.org/) from
@@ -186,7 +188,7 @@ Test that it worked:
 abqari version
 ```
 
-You should see a version number, e.g. `abqari 1.3.4`. If you get
+You should see a version number, e.g. `abqari 1.4.0`. If you get
 `command not found`, see [Troubleshooting](#troubleshooting) below.
 
 ### Step 3 — Create your first site
@@ -473,7 +475,7 @@ Edit `Gemfile`:
 ```ruby
 source 'https://rubygems.org'
 
-gem 'abqari', '~> 1.3'
+gem 'abqari', '~> 1.4'
 
 group :development do
   gem 'listen', '~> 3.8'    # optional, for the dev-server file watcher
@@ -483,7 +485,7 @@ end
 Or — pin to a git ref while tracking pre-release work:
 
 ```ruby
-gem 'abqari', git: 'https://github.com/grantrayner/abqari.git', tag: 'v1.3.4'
+gem 'abqari', git: 'https://github.com/grantrayner/abqari.git', tag: 'v1.4.0'
 ```
 
 Install the libvips C library once (hard dep for the image pipeline):
@@ -2604,14 +2606,14 @@ bin/audit                  # verify nothing regressed
 ```
 
 `abqari new` scaffolds the Gemfile pinned to the current major.minor
-(`gem 'abqari', '~> 1.3'` as of this release). Bundler reads that as
-`>= 1.3, < 2.0`, so `bundle update abqari` takes minor and patch
+(`gem 'abqari', '~> 1.4'` as of this release). Bundler reads that as
+`>= 1.4, < 2.0`, so `bundle update abqari` takes minor and patch
 releases but never a major one, which is the release that can need
 changes to your site. To track a fork or an unreleased branch
 instead, swap the line for a git source:
 
 ```ruby
-gem 'abqari', git: 'https://github.com/grantrayner/abqari.git', tag: 'v1.3.4'
+gem 'abqari', git: 'https://github.com/grantrayner/abqari.git', tag: 'v1.4.0'
 ```
 
 The cadence: read [CHANGELOG.md](https://github.com/grantrayner/abqari/blob/main/CHANGELOG.md) before each upgrade,

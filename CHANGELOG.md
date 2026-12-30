@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_Nothing yet._
+
+## [1.4.0] — 2026-12-30
+
+If you imported posts from Ghost or Substack, check your existing pages for
+private articles before publishing. Upgrading protects future imports and
+leaves your existing files in place. If you use social sharing or webmentions,
+add the step below after your website goes live.
+
 ### Changed
 
 - **Share articles after they go live.** Production builds no longer send
@@ -1271,7 +1280,8 @@ run a real working author / publisher site.
   commonmarker ≥ 2.4 ships precompiled 4.0 binaries, which is what
   the `~> 2.4` floor bought.
 
-[Unreleased]: https://github.com/grantrayner/abqari/compare/v1.3.4...HEAD
+[Unreleased]: https://github.com/grantrayner/abqari/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/grantrayner/abqari/compare/v1.3.4...v1.4.0
 [1.3.4]: https://github.com/grantrayner/abqari/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/grantrayner/abqari/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/grantrayner/abqari/compare/v1.3.1...v1.3.2
